@@ -285,7 +285,7 @@ function chanCard(v){
   <div class="scroll"><table class="tb"><thead><tr><th>Nguồn</th><th>Đơn</th><th>Giỏ</th><th>Doanh thu</th><th>%</th></tr></thead><tbody>
   ${v.channels.map((x,i)=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COLORS[i%COLORS.length]};margin-right:7px"></i>${esc(srcName(x.key))}</td><td>${x.n}</td><td>${x.units}</td><td>${tr(x.rev)}</td><td>${Math.round(x.rev/tot*100)}%</td></tr>`).join('')}
   </tbody></table></div>`:'<p class="xs">Chưa có đơn.</p>'}
-  <p class="xs">Đơn web tự gắn nguồn theo đường khách vào trang (Google, quảng cáo Google, Facebook, Zalo…). Đơn nhập tay chọn nguồn khi ghi.</p></section>`;
+  <p class="xs">Từ 05/12/2026 web không nhận đặt hàng, khách nhắn Zalo. Mọi đơn ghi tay và chọn nguồn khách biết đến Lành khi ghi.</p></section>`;
 }
 
 /* ---------------- Đơn hàng ---------------- */
@@ -375,8 +375,8 @@ function rCampaigns(c){
     <dt>Mục tiêu</dt><dd>${c.target_revenue?vnd(c.target_revenue):'Chưa đặt'}</dd><dt>Ngân sách</dt><dd>${Object.keys(c.budget||{}).length?CATS.filter(([k])=>c.budget[k]).map(([k,l])=>l+' '+tr(c.budget[k])).join(' · '):'Chưa đặt'}</dd>
     <dt>Set quà</dt><dd>${(c.sets||[]).map(s=>esc(s.name)+' '+vnd(s.price)+(s.qty?' · '+s.qty+' cái':'')).join('<br>')||'Chưa có'}</dd></dl></section>`:''}
   <section class="cd"><div class="hd"><h3>Nguồn đơn</h3><button type="button" class="b b--o b--sm" data-act="sources">Sửa danh sách</button></div>
-    <div class="chips">${D.sources.filter(s=>s.active).map(s=>`<span class="tg tg--src">${esc(s.label)}${s.auto?' · tự gắn':''}</span>`).join('')}</div>
-    <p class="xs">Web, Google, Google Ads, Facebook, Zalo, Instagram, TikTok được nhận ra tự động khi khách đặt trên web. Mọi nguồn đều chọn được khi ghi đơn tay.</p></section>`;
+    <div class="chips">${D.sources.filter(s=>s.active).map(s=>`<span class="tg tg--src">${esc(s.label)}</span>`).join('')}</div>
+    <p class="xs">Web không còn nhận đặt hàng (05/12/2026). Khi ghi đơn, chọn nơi khách biết đến Lành; khách thấy Lành trên web, Google hay quảng cáo Google rồi nhắn Zalo thì chọn Web, Google hoặc Google Ads.</p></section>`;
 }
 
 /* --- 2B: Vốn và tài khoản, yêu cầu cấp vốn, đồng bộ với Sơn Nga (bản vẽ "Lành ↔ Sơn Nga · đồng bộ (2B)", Sơn duyệt 27/11/2026) --- */
@@ -515,9 +515,10 @@ function newOrderSheet(){
   const c=camp();
   if(!c||c.status==='settled'){toast(c?ERR.locked:ERR.invalid_campaign);return}
   const src=D.sources.filter(s=>s.active).sort((a,b)=>(a.auto-b.auto)||a.sort-b.sort);
+  const di=Math.max(0,src.findIndex(s=>s.key==='zalo')); // đơn chủ yếu qua Zalo từ 05/12/2026
   openSheet({key:'new-order',title:'Ghi đơn',sub:`${esc(c.name)} · đơn qua Zalo, Facebook, người quen, doanh nghiệp…`,
     body:`${itemsEditor(c,[])}
-      <div class="fl"><span>Nguồn đơn</span><div class="chips" data-chips="channel">${src.map((s,i)=>`<button type="button" class="chip" data-v="${esc(s.key)}" aria-pressed="${i===0}">${esc(s.label)}</button>`).join('')}</div></div>
+      <div class="fl"><span>Nguồn đơn</span><div class="chips" data-chips="channel">${src.map((s,i)=>`<button type="button" class="chip" data-v="${esc(s.key)}" aria-pressed="${i===di}">${esc(s.label)}</button>`).join('')}</div></div>
       <div class="two"><label class="fl"><span>Tên khách</span><input class="in" name="name" autocomplete="off" placeholder="Khách lẻ"></label>
         <label class="fl"><span>Điện thoại <small>không bắt buộc</small></span><input class="in" name="phone" inputmode="tel" autocomplete="off"></label></div>
       <div class="fl"><span>Nơi giao</span>${seg('zone','hcm',[['hcm','Nội thành'],['tinh','Đi tỉnh'],['','Không giao']])}</div>
