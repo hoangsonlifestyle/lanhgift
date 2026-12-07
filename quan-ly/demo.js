@@ -2,10 +2,10 @@
    Bắt chước quy tắc của các hàm Supabase bo2_* để xem thử thao tác. */
 window.LANH_DEMO=(()=>{'use strict';
 const SRC=[['web','Web',10,true],['google','Google',20,true],['google-ads','Google Ads',30,true],['facebook','Facebook',40,false],['zalo','Zalo',50,false],
-  ['instagram','Instagram',60,false],['tiktok','TikTok',70,false],['doanh-nghiep','Doanh nghiệp',80,false],['nguoi-quen','Người quen',90,false],
+  ['instagram','Instagram',60,false],['tiktok','TikTok',70,false],['email','Email',80,false],['nguoi-quen','Người quen',90,false],
   ['ban-be','Bạn bè giới thiệu',100,false],['khach-cu','Khách cũ',110,false],['khac','Khác',120,false]].map(([key,label,sort,auto])=>({key,label,sort,active:true,auto}));
 const DONE=s=>s==='da-nhan-tien'||s==='hoan-hang';
-const WEB={'sum-vay':['Set Sum Vầy',399000],'doan-vien':['Set Đoàn Viên',599000]};
+const WEB={'sum-vay':['Set Sum Vầy',399000],'doan-vien':['Set Đoàn Viên',699000]};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const err=m=>{throw new Error(m)};
 
@@ -14,16 +14,16 @@ function create(T){
   const pick=a=>a[Math.floor(r()*a.length)];
   const at=(daysAgo,h)=>new Date(Date.parse(T+'T00:00:00+07:00')-daysAgo*864e5+h*36e5).toISOString();
   const addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00+07:00')+n*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'});
-  const sets=[{code:'sum-vay',name:'Set Sum Vầy',price:399000,qty:80,web:true},{code:'doan-vien',name:'Set Đoàn Viên',price:599000,qty:60,web:true},{code:'dn-logo',name:'Set doanh nghiệp in logo',price:520000,qty:40,web:false}];
+  const sets=[{code:'sum-vay',name:'Set Sum Vầy',price:399000,qty:80,web:true},{code:'doan-vien',name:'Set Đoàn Viên',price:699000,qty:100,web:true}];
   const campaigns=[
     {id:1,code:'trung-thu-minh-hoa',name:'Trung thu (minh hoạ)',status:'settled',start_date:addDays(T,-100),end_date:addDays(T,-64),target_revenue:30000000,budget:{nhap:12000000,baobi:2500000,quangcao:2000000},
      sets:[{code:'hop-trung-thu',name:'Hộp quà Trung thu',price:450000,qty:60,web:false}],note:null,settled_at:at(56,10)},
-    {id:2,code:'tet-minh-hoa',name:'Tết 2027 (minh hoạ)',status:'running',start_date:addDays(T,-7),end_date:addDays(T,75),target_revenue:60000000,
+    {id:2,code:'tet-minh-hoa',name:'Tết 2027 (minh hoạ)',status:'running',start_date:addDays(T,-7),end_date:addDays(T,75),target_revenue:98000000,
      budget:{nhap:22000000,baobi:4000000,quangcao:5000000,vanchuyen:800000,khac:1000000},sets,note:null,settled_at:null}];
   const names=['Chị Hoa','Anh Minh','Chị Thảo','Anh Tuấn','Cô Lan','Chú Hùng','Chị Ngọc','Anh Khoa','Chị Mai','Anh Đức','Chị Vy','Anh Phúc','Chị Trang','Anh Long','Chị Hạnh','Anh Bảo'];
   const aH=['Quận 1, TP.HCM','Quận 3, TP.HCM','Quận 7, TP.HCM','Bình Thạnh, TP.HCM','Phú Nhuận, TP.HCM','TP Thủ Đức, TP.HCM','Gò Vấp, TP.HCM','Tân Bình, TP.HCM'];
   const aT=['TP Biên Hoà, Đồng Nai','TP Thủ Dầu Một, Bình Dương','TP Vũng Tàu','TP Cần Thơ','TP Đà Lạt, Lâm Đồng','Hà Nội'];
-  const chW=['web','web','web','google','google','google','google','google-ads','google-ads','google-ads','facebook','facebook','facebook','facebook','facebook','zalo','zalo','zalo','nguoi-quen','nguoi-quen','ban-be','ban-be','khach-cu','instagram'];
+  const chW=['web','google','google','facebook','facebook','facebook','facebook','facebook','facebook','facebook','facebook','zalo','zalo','nguoi-quen','nguoi-quen','nguoi-quen','ban-be','ban-be','khach-cu','khach-cu','khach-cu','email','email','instagram'];
   const orders=[];let id=0;
   const mk=(o)=>{const it=o.items,qty=it.reduce((t,i)=>t+i.qty,0),total=it.reduce((t,i)=>t+i.qty*i.price,0);
     const row=Object.assign({id:++id,code:(o.origin==='tay'?'T':'L')+'MH-'+String(1000+id),phone:'09'+String(Math.floor(r()*1e8)).padStart(8,'0'),address:null,zone:null,ship_fee:null,note:null,source:null,ref:null,
@@ -32,19 +32,19 @@ function create(T){
     row.cod_total=row.ship_fee==null?null:row.total+row.ship_fee;orders.push(row);return row};
   const N=44;
   for(let i=0;i<N;i++){
-    const daysAgo=Math.floor(i*7/N),ch=i===9||i===27?'doanh-nghiep':pick(chW),web=['web','google','google-ads','instagram'].includes(ch)||(ch==='facebook'&&r()<.5);
+    const daysAgo=Math.floor(i*7/N),big=i===9||i===27,ch=big?'khach-cu':pick(chW),web=['web','google','google-ads','instagram'].includes(ch)||(ch==='facebook'&&r()<.5);
     let status=i<4?'moi':i<7?'da-xac-nhan':i<11?'dang-giao':i<16?'da-giao':'da-nhan-tien';
     if(i===13||i===30)status='huy';if(i===22)status='hoan-hang';
     let items,zone=r()<.75?'hcm':'tinh',fee;
-    if(ch==='doanh-nghiep'){items=[{code:'dn-logo',name:'Set doanh nghiệp in logo',qty:i===9?24:20,price:520000}];zone='hcm';fee=0}
+    if(big){items=[{code:'doan-vien',name:'Set Đoàn Viên',qty:i===9?6:5,price:649000}];zone='hcm';fee=0}
     else{const c=r()<.55?'sum-vay':'doan-vien',q=r()<.7?1:r()<.75?2:3;items=[{code:c,name:WEB[c][0],qty:q,price:WEB[c][1]}];
       if(!web&&r()<.25){const o2=c==='sum-vay'?'doan-vien':'sum-vay';items.push({code:o2,name:WEB[o2][0],qty:1,price:WEB[o2][1]})}
       if(!web&&ch==='nguoi-quen'&&r()<.5)items.forEach(x=>x.price-=20000);
       const n=items.reduce((t,x)=>t+x.qty,0);fee=Math.ceil(n/2)*(zone==='hcm'?30000:50000)}
     if(!web&&ch==='nguoi-quen'&&r()<.3){zone=null;fee=0}
-    const o={created_at:at(daysAgo,8+Math.floor(r()*13)+r()),name:ch==='doanh-nghiep'?(i===9?'Công ty Minh hoạ A':'Công ty Minh hoạ B'):pick(names),origin:web?'web':'tay',channel:ch,items,zone,
+    const o={created_at:at(daysAgo,8+Math.floor(r()*13)+r()),name:pick(names),origin:web?'web':'tay',channel:ch,items,zone,
       address:zone?'Số '+(10+Math.floor(r()*190))+' đường Minh hoạ, '+(zone==='hcm'?pick(aH):pick(aT)):null,ship_fee:fee,status,
-      pay_method:web?'cod':ch==='doanh-nghiep'?'ck':pick(['cod','ck','tien-mat']),source:web?pick(['header','bo-suu-tap','kham-pha','cta']):null,
+      pay_method:web?'cod':big?'ck':pick(['cod','ck','tien-mat']),source:web?pick(['header','bo-suu-tap','kham-pha','cta']):null,
       ref:ch==='google-ads'?'google / cpc / tet':ch==='google'?'google.com':ch==='facebook'&&web?'facebook':null};
     if(status!=='moi')o.carrier=zone==='tinh'?pick(['GHTK','Viettel Post']):zone?pick(['Ahamove','Grab','Lalamove','Tự giao']):null;
     if(DONE(status)){
@@ -69,12 +69,12 @@ function create(T){
     ex(2,6,'vanchuyen','Ship nhập hàng (minh hoạ)',220000),ex(2,2,'khac','Băng keo, giấy gói (minh hoạ)',180000),
     ex(1,98,'nhap','Bánh và trà (minh hoạ)',3200000,20),ex(1,97,'baobi','Hộp giấy (minh hoạ)',600000,20),ex(1,95,'quangcao','Quảng cáo (minh hoạ)',500000)
   ].sort((a,b)=>b.spent_on.localeCompare(a.spent_on)||b.id-a.id);
-  // 2B: hai chiến dịch đã nối Sơn Nga (minh hoạ). Vốn đặt sao cho còn khoảng 1,9 tr trong TK KINH DOANH LÀNH.
+  // 2B: hai chiến dịch đã nối Sơn Nga (minh hoạ). Vốn đặt sao cho còn khoảng 8 tr trong TK KINH DOANH LÀNH.
   orders.forEach(o=>{o.money_to='hkd';o.ship_paid_by=null});
   const rieng=orders.find(o=>o.campaign_id===2&&o.status==='da-nhan-tien'&&o.pay_method==='ck');if(rieng)rieng.money_to='rieng';
   const db0={campaigns,orders,expenses};
   campaigns[0].sn_id='CD-0001';campaigns[0].sn_status='settled';campaigns[0].sn_capital=Math.ceil(kdOut(db0,campaigns[0])/1e6)*1e6;campaigns[0].sn_synced_at=at(56,10);
-  campaigns[1].sn_id='CD-0002';campaigns[1].sn_status='running';campaigns[1].sn_capital=Math.ceil((kdOut(db0,campaigns[1])+1900000)/1e6)*1e6;campaigns[1].sn_synced_at=new Date(Date.now()-18*6e4).toISOString();
+  campaigns[1].sn_id='CD-0002';campaigns[1].sn_status='running';campaigns[1].sn_capital=Math.ceil((kdOut(db0,campaigns[1])+7900000)/1e6)*1e6;campaigns[1].sn_synced_at=new Date(Date.now()-18*6e4).toISOString();
   const unpaid=expenses.find(e=>e.campaign_id===2&&!e.paid);
   const capital_requests=[
     {id:2,campaign_id:2,kind:'them',amount:5000000,note:'In hộp logo cho đơn doanh nghiệp (minh hoạ)',expense_ids:unpaid?[unpaid.id]:[],status:'cho-duyet',decided_amount:null,reply:null,created_at:new Date(Date.now()-35*6e4).toISOString(),decided_at:null},
@@ -84,7 +84,23 @@ function create(T){
   const sync_items=[...doneT.slice(2).map(o=>({ref:'O:'+o.code,campaign_id:2,state:'ok',message:null,at:new Date().toISOString()})),
     ...expenses.filter(e=>e.campaign_id===2&&e.paid).map(e=>({ref:'E:'+e.id,campaign_id:2,state:'ok',message:null,at:new Date().toISOString()}))];
   const sync_runs=[{id:1,at:new Date(Date.now()-18*6e4).toISOString(),source:'tab',added:3,updated:1,deleted:0,failed:0,pending:0,message:null}];
-  return {campaigns,sources:clone(SRC),orders,expenses,capital_requests,sync_items,sync_runs,seq:{o:id,e:eid,c:2,r:2},first:true};
+  // Màn hình Chiến dịch (minh hoạ): mọi giá vốn, định mức, kế hoạch dưới đây là số bịa để xem thao tác
+  expenses.filter(e=>e.cat==='quangcao').forEach((e,i)=>e.ad_channel=i?'google':'facebook');
+  const start=addDays(T,-7),end=addDays(T,28),day=n=>addDays(T,n);
+  const plans=[{id:1,campaign_id:2,version:1,status:'official',created_at:at(20,9),note:null,data:{cap:30000000,start,end,provCut:day(21),cityCut:end,
+    sets:[{code:'sum-vay',target:80,gift:0,base:80,avg:390000,floor:379000,tiers:[['Niêm yết',399000],['Ưu đãi',379000]]},{code:'doan-vien',target:100,gift:10,base:110,avg:670000,floor:649000,tiers:[['Niêm yết',699000],['Ưu đãi',649000]]}],
+    ads:5000000,ship:800000,content:500000,early:[start,day(-3)],bulk:5,loyal:['khach-cu','nguoi-quen','ban-be','email'],
+    pace:[[start,0],[day(0),72],[day(10),115],[day(20),155],[end,180]],channels:[['Facebook, Instagram',90,['facebook','instagram']],['Khách cũ, người quen',60,['khach-cu','nguoi-quen','ban-be','zalo']],['Email',15,['email']],['Web, Google',15,['web','google','google-ads']]],
+    waves:[{n:1,by:day(-20),at:day(-10),need:0,jars:420,label:'Giỏ, bao bì và hũ mứt đợt đầu'},{n:2,by:day(6),at:day(10),need:100,jars:200,label:'Hũ mứt cho phần còn lại'}],
+    scen:[{k:'Thận trọng',t:{'sum-vay':50,'doan-vien':70},ads:3500000},{k:'Kế hoạch',t:{'sum-vay':80,'doan-vien':100},ads:5000000},{k:'Vươn',t:{'sum-vay':110,'doan-vien':140},ads:7000000}],lim:{ad:180000,reserve:2000000,behind:10}}}];
+  let mid=0;const mt=(name,kind,price,sv,dv,trk,st)=>({id:++mid,campaign_id:2,name:name+' (minh hoạ)',kind,price,price_state:st||'chot',bom:Object.assign({},sv?{'sum-vay':sv}:{},dv?{'doan-vien':dv}:{}),track:!!trk,sort:mid*10,active:true});
+  const materials=[mt('Hũ mứt A','mut',20000,1,1,1,'tam'),mt('Hũ mứt B','mut',20000,1,1,1,'tam'),mt('Hũ mứt C','mut',20000,1,1,1,'tam'),mt('Hũ mứt D','mut',20000,0,1,1,'tam'),mt('Giỏ','hang',20000,1,1,1),mt('Trà','hang',10000,0,1,1),mt('Bao lì xì','hang',5000,0,1,1),mt('Hộp và giấy gói','baobi',10000,1,1,0),mt('Tem, dây, túi','baobi',10000,1,1,0)];
+  let sid=0;const stock_moves=[];materials.filter(m=>m.track).forEach(m=>stock_moves.push({id:++sid,campaign_id:2,material_id:m.id,kind:'nhap',qty:m.bom['sum-vay']?110:60,on_date:day(-9),note:'Đợt 1 (minh hoạ)',created_at:at(9,9)}));
+  stock_moves.unshift({id:++sid,campaign_id:2,material_id:2,kind:'hao',qty:3,on_date:day(-5),note:'Vỡ hũ (minh hoạ)',created_at:at(5,9)});
+  let tid=0;const tkk=(name,n,area,done,auto)=>({id:++tid,campaign_id:2,name,due:day(n),area,auto:!!auto,done_at:done?at(-n,9):null,created_at:at(20,9)});
+  const tasks=[tkk('Chốt nhà cung cấp mứt',-18,'Hàng',1),tkk('Chụp ảnh hai set mẫu',-12,'Nội dung',1),tkk('Nhận hàng đợt 1',-9,'Hàng',1),tkk('Gọi lại khách cũ',-1,'Trực tiếp'),tkk('Email nhắc ưu đãi',1,'Email'),tkk('Quay 3 video TikTok',3,'TikTok'),tkk('Quyết mua đợt 2',6,'Hàng',0,1),tkk('Chốt đơn đi tỉnh',21,'Hàng',0,1),tkk('Tắt quảng cáo',26,'Facebook')];
+  orders.forEach(o=>o.packed_at=null);
+  return {campaigns,sources:clone(SRC),orders,expenses,capital_requests,sync_items,sync_runs,plans,materials,stock_moves,tasks,seq:{o:id,e:eid,c:2,r:2,m:mid,s:sid,t:tid,p:1},first:true};
 }
 const shipBy=o=>{const k=o.ship_cost||0;if(k<=0)return 'none';if(o.status==='hoan-hang')return 'tk-kd';const b=o.ship_paid_by||(o.pay_method==='cod'?'tru-cod':'tk-kd');return b==='tru-cod'&&(o.got_amount||0)>=k?'tru-cod':'tk-kd'};
 const kdOut=(db,c,skip)=>db.expenses.filter(e=>e.campaign_id===c.id&&e.paid&&e.id!==skip).reduce((t,e)=>t+e.amount,0)
@@ -163,7 +179,7 @@ function saveCampaign(db,id,d){
   return clone(c);
 }
 function handle(db,method,body){
-  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,at:new Date().toISOString()});
+  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,plans:db.plans,materials:db.materials,stock_moves:db.stock_moves,tasks:db.tasks,at:new Date().toISOString()});
   const b=body||{},id=b.id==null?null:+b.id;
   if(b.action==='order')return {row:saveOrder(db,id,b.data||{})};
   if(b.action==='expense')return {row:saveExpense(db,id,b.data||{})};
@@ -179,7 +195,22 @@ function handle(db,method,body){
   if(b.action==='capreq-cancel'){const r=db.capital_requests.find(x=>x.id===id&&x.status==='cho-duyet');if(!r)err('not_found');r.status='huy';r.decided_at=new Date().toISOString();return {id}}
   if(b.action==='sources'){(b.list||[]).forEach(s=>{const x=db.sources.find(y=>y.key===s.key);if(x)Object.assign(x,{label:s.label,sort:s.sort,active:s.active});else db.sources.push({key:s.key,label:s.label,sort:s.sort,active:s.active,auto:false})});
     db.sources.sort((a,b)=>a.sort-b.sort);return {sources:clone(db.sources)}}
+  const r=cdSave(db,b.action,id,b.data||{});if(r)return {r:clone(r)};
   err('bad_input');
+}
+// Bắt chước bo3_save
+function cdSave(db,a,id,d){
+  if(d.campaign_id!=null){if(!camp(db,d.campaign_id))err('invalid_campaign');editable(db,d.campaign_id)}
+  if(a==='plan'){const L=db.plans.filter(p=>p.campaign_id===+d.campaign_id);L.forEach(p=>p.status='old');const p={id:++db.seq.p,campaign_id:+d.campaign_id,version:L.length+1,status:'official',data:d.plan,note:null,created_at:new Date().toISOString()};db.plans.unshift(p);return {plan:p,campaign:saveCampaign(db,+d.campaign_id,d.campaign||{})}}
+  if(a==='material'){let m=id==null?{id:++db.seq.m,campaign_id:+d.campaign_id,sort:db.seq.m*10,active:true,track:false,bom:{},kind:'hang'}:db.materials.find(x=>x.id===id);if(!m)err('not_found');Object.assign(m,d);if(id==null)db.materials.push(m);return {materials:[m]}}
+  if(a==='material-prices'){return {materials:d.list.map(x=>Object.assign(db.materials.find(m=>m.id===x.id),{price:num(x.price,1e7),price_state:x.price_state}))}}
+  if(a==='stock'){const A=d.list.map(x=>({id:++db.seq.s,campaign_id:+d.campaign_id,material_id:x.material_id,kind:x.kind,qty:x.qty,on_date:d.on_date,note:d.note||null,created_at:new Date().toISOString()}));db.stock_moves.unshift(...A);d.list.forEach(x=>{if(x.kind==='nhap'&&x.price!=null)Object.assign(db.materials.find(m=>m.id===x.material_id),{price:x.price,price_state:'chot'})});return {stock:A,materials:db.materials.filter(m=>d.list.some(x=>x.material_id===m.id))}}
+  if(a==='stock-delete'){db.stock_moves=db.stock_moves.filter(x=>x.id!==id);return {stock_deleted:id}}
+  if(a==='task'){let t=id==null?{id:++db.seq.t,campaign_id:+d.campaign_id,auto:false,done_at:null,created_at:new Date().toISOString()}:db.tasks.find(x=>x.id===id);if(!t)err('not_found');['name','due','area'].forEach(k=>{if(k in d)t[k]=d[k]||null});if('done' in d)t.done_at=d.done?new Date().toISOString():null;if(id==null)db.tasks.push(t);return {task:t}}
+  if(a==='task-delete'){db.tasks=db.tasks.filter(x=>x.id!==id);return {task_deleted:id}}
+  if(a==='pack'){const o=db.orders.find(x=>x.id===id);if(!o)err('not_found');o.packed_at=d.on?new Date().toISOString():null;return {order:o}}
+  if(a==='ad-channel'){const e=db.expenses.find(x=>x.id===id);if(!e)err('not_found');e.ad_channel=d.channel||null;return {expense:e}}
+  return null;
 }
 return {create,handle};
 })();

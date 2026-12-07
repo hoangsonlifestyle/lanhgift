@@ -3,6 +3,8 @@
 const { env, authed, rpc, noStore } = require('./_lib');
 
 const SAVE = { order: 'bo2_order_save', expense: 'bo2_expense_save', campaign: 'bo2_campaign_save' };
+// Màn hình Chiến dịch (07/12/2026): kế hoạch, giá cost, kho, việc; một hàm ghi chung bo3_save
+const CD = new Set(['plan', 'material', 'material-prices', 'stock', 'stock-delete', 'task', 'task-delete', 'pack', 'ad-channel']);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function fail(res, e) {
@@ -22,8 +24,12 @@ module.exports = async (req, res) => {
   if (!authed(req)) return res.status(401).json({ error: 'login' });
   try {
     if (req.method === 'GET') {
-      const data = await rpc('bo2_data', { p_key: env('BO_KEY') });
-      return res.status(200).json(data);
+      // Dữ liệu màn hình Chiến dịch lỗi thì đơn và chi vẫn phải mở được
+      const [data, more] = await Promise.all([
+        rpc('bo2_data', { p_key: env('BO_KEY') }),
+        rpc('bo3_data', { p_key: env('BO_KEY') }).catch((e) => { console.error('bo3', String(e && e.message)); return null; }),
+      ]);
+      return res.status(200).json(Object.assign(data, more || {}));
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
     const b = isObj(req.body) ? req.body : {};
@@ -49,6 +55,11 @@ module.exports = async (req, res) => {
       if (!Array.isArray(b.list) || b.list.length > 40 || JSON.stringify(b.list).length > 6000) return res.status(400).json({ error: 'bad_input' });
       const list = await rpc('bo2_sources_save', { p_key: env('BO_KEY'), p_list: b.list });
       return res.status(200).json({ sources: list });
+    }
+    if (CD.has(b.action)) {
+      if (!isObj(b.data) || JSON.stringify(b.data).length > 16000) return res.status(400).json({ error: 'bad_input' });
+      const r = await rpc('bo3_save', { p_key: env('BO_KEY'), p_action: b.action, p_id: id, p_data: b.data });
+      return res.status(200).json({ r });
     }
     const fn = SAVE[b.action];
     if (!fn || !isObj(b.data) || JSON.stringify(b.data).length > 8000) return res.status(400).json({ error: 'bad_input' });

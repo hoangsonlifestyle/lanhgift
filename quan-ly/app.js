@@ -58,7 +58,7 @@ const ERR={invalid_items:'Chọn ít nhất một set, số lượng từ 1.',in
   code_taken:'Tên chiến dịch này đã có, đổi tên khác.',invalid_sets:'Danh sách set chưa đúng.',invalid_budget:'Ngân sách chưa đúng.',invalid_channel:'Nguồn đơn chưa đúng.',
   invalid_source:'Tên nguồn chưa đúng.',invalid_status:'Trạng thái chưa đúng.',upstream:'Máy chủ đang bận, thử lại.',bad_input:'Dữ liệu chưa đúng.',not_found:'Không còn dòng này, tải lại trang.',
   no_capital:'TK KINH DOANH LÀNH không đủ vốn cho khoản này. Lưu Chưa trả rồi xin thêm vốn.',sn_controls:'Chiến dịch đã nối Sơn Nga Family: quyết toán, mở lại, đổi mã làm ở Sơn Nga.',
-  wait_capital:'Chiến dịch đang chờ Sơn Nga duyệt vốn, chưa mở bán được.',invalid_money_to:'Chọn tài khoản tiền khách về.',invalid_ship_by:'Chọn cách trả phí ship.'};
+  wait_capital:'Chiến dịch đang chờ Sơn Nga duyệt vốn, chưa mở bán được.',invalid_money_to:'Chọn tài khoản tiền khách về.',invalid_ship_by:'Chọn cách trả phí ship.',invalid_plan:'Kế hoạch chưa đủ thông tin.'};
 const errText=e=>e&&e.message==='login'?'':ERR[e&&e.message]||'Chưa lưu được, thử lại.';
 
 const P=(d,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -67,8 +67,8 @@ const I={gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h
   check:'<path d="M5 12l5 5 9-10"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
 
 const DEMO=new URLSearchParams(location.search).has('demo');
-let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[]};
-const S={tab:'tong-quan',camp:null,f:'can',q:'',src:'all'};
+let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[],plans:[],materials:[],stock_moves:[],tasks:[]};
+const S={tab:'tong-quan',camp:null,f:'can',q:'',src:'all',sub:'theo-doi',pl:null};
 let seen=new Set(),first=true,timer=0,audio=null,DB=null;
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)}
@@ -92,13 +92,14 @@ async function save(action,id,data){
   else if(action==='sources')D.sources=j.sources;
   else if(action==='capreq'){upsert(D.capital_requests,j.row);D.capital_requests.sort((a,b)=>b.id-a.id)}
   else if(action==='capreq-cancel'){const r=D.capital_requests.find(x=>x.id===j.id);if(r)r.status='huy'}
+  else if(j.r)CD.merge(j.r);
   render();
   return j.row||j;
 }
 async function load(){
   try{
     const j=await api('GET');
-    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[]};
+    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[],plans:j.plans||[],materials:j.materials||[],stock_moves:j.stock_moves||[],tasks:j.tasks||[]};
     const fresh=D.orders.filter(o=>!seen.has(o.id));
     if(!first&&fresh.length){const web=fresh.filter(o=>o.origin==='web');if(web.length)alertNew(web)}
     fresh.forEach(o=>{o._new=!first;seen.add(o.id)});first=false;
@@ -200,14 +201,19 @@ function render(){
     `<button type="button" class="cp" data-camp="${x.id}" aria-pressed="${x.id===S.camp}"><b>${esc(x.name)}</b><span class="xs">${CSN[x.status]}${x.status==='running'&&daysTo(x.end_date)!=null?' · còn '+Math.max(0,daysTo(x.end_date))+' ngày':''}</span></button>`).join('')+
     `<button type="button" class="cp cp--add" data-act="new-camp"><b>+ Tạo chiến dịch</b></button>`;
   rNav(c,todo);
-  const fn={'tong-quan':rOverview,'don':rOrders,'chi':rExpenses,'chien-dich':rCampaigns}[S.tab];
-  if(S.tab==='don'&&$('oq')&&$('view').dataset.tab==='don'&&$('view').dataset.camp==String(S.camp)){rOrderList();return}
-  $('view').dataset.tab=S.tab;$('view').dataset.camp=String(S.camp);
+  if(CD.busy()&&$('view').dataset.vt===S.tab&&$('view').dataset.vc===String(S.camp))return;
+  const fn={'tong-quan':rOverview,'don':rOrders,'chi':rExpenses,'chien-dich':(x,y)=>x?CD.subNav()+(S.sub==='cai-dat'?rCampaigns(x):CD.view(x)):rCampaigns(x)}[S.tab];
+  if(S.tab==='don'&&$('oq')&&$('view').dataset.vt==='don'&&$('view').dataset.vc==String(S.camp)){rOrderList();return}
+  $('view').dataset.vt=S.tab;$('view').dataset.vc=String(S.camp);
+  const sn=document.querySelector('.sub'),sx=sn?sn.scrollLeft:null;
   $('view').innerHTML=fn(c,v);
+  // Thanh mục con trên điện thoại: giữ chỗ đang cuộn, hoặc đưa mục đang mở vào giữa
+  const sv=document.querySelector('.sub');if(sv){const a=sv.querySelector('[aria-current]');sv.scrollLeft=sx!=null&&!CD.moved()?sx:a?a.offsetLeft-sv.offsetLeft-(sv.clientWidth-a.offsetWidth)/2:0}
   if(S.tab==='don')rOrderList();
   $('foot').textContent=DEMO?'Đây là bản minh hoạ. Đóng trang hoặc tải lại là mất các thay đổi.':'Tự cập nhật mỗi 20 giây khi trang đang mở. Đơn web mới có tiếng báo nếu bạn đã bật báo đơn.';
 }
-function setTab(t){S.tab=t;history.replaceState(null,'',(DEMO?'?demo=1':location.pathname)+(t==='tong-quan'?'':'#'+t));render();window.scrollTo({top:0})}
+const setHash=()=>history.replaceState(null,'',(DEMO?'?demo=1':location.pathname)+(S.tab==='tong-quan'?'':'#'+S.tab+(S.tab==='chien-dich'&&S.sub!=='theo-doi'?'/'+S.sub:'')));
+function setTab(t){S.tab=t;setHash();render();window.scrollTo({top:0})}
 const noCamp=()=>`<section class="cd"><h3>Chưa có chiến dịch</h3><p class="s">Tạo chiến dịch để bắt đầu: tên, ngày bán, set quà, mục tiêu và ngân sách. Đơn web tự vào chiến dịch đang bán.</p><div class="acts"><button class="b b--do" data-act="new-camp">+ Tạo chiến dịch</button></div></section>`;
 
 /* ---------------- Tổng quan ---------------- */
@@ -238,7 +244,7 @@ function rOverview(c,v){
     <div class="tl tl--do"><span class="cap">Lãi tạm tính</span><b title="${vnd(v.profit)}">${tr(v.profit)}</b><span class="xs">thực nhận − chi phí · ${c.status==='settled'?'đã quyết toán':'chưa quyết toán'}</span></div>
   </div>
   <div class="g2">
-    <div class="col">${planCard(v)}${diffCard(v)}</div>
+    <div class="col">${planCard(v)}${CD.costMini(c)}${diffCard(v)}</div>
     <div class="col">${setsCard(v)}${budgetCard(v)}${chanCard(v)}</div>
   </div>`;
 }
@@ -516,8 +522,9 @@ function newOrderSheet(){
   if(!c||c.status==='settled'){toast(c?ERR.locked:ERR.invalid_campaign);return}
   const src=D.sources.filter(s=>s.active).sort((a,b)=>(a.auto-b.auto)||a.sort-b.sort);
   const di=Math.max(0,src.findIndex(s=>s.key==='zalo')); // đơn chủ yếu qua Zalo từ 05/12/2026
-  openSheet({key:'new-order',title:'Ghi đơn',sub:`${esc(c.name)} · đơn qua Zalo, Facebook, người quen, doanh nghiệp…`,
+  openSheet({key:'new-order',title:'Ghi đơn',sub:`${esc(c.name)} · đơn qua Zalo, Facebook, email, người quen…`,
     body:`${itemsEditor(c,[])}
+      ${CD.tier(c,0,'',today())===null?'':`<div class="fl"><span>Bậc giá <small>tự gợi ý, đổi được</small></span>${seg('tier','0',CD.plan(c).sets[0].tiers.map((t,i)=>[i,esc(t[0])]))}</div>`}
       <div class="fl"><span>Nguồn đơn</span><div class="chips" data-chips="channel">${src.map((s,i)=>`<button type="button" class="chip" data-v="${esc(s.key)}" aria-pressed="${i===di}">${esc(s.label)}</button>`).join('')}</div></div>
       <div class="two"><label class="fl"><span>Tên khách</span><input class="in" name="name" autocomplete="off" placeholder="Khách lẻ"></label>
         <label class="fl"><span>Điện thoại <small>không bắt buộc</small></span><input class="in" name="phone" inputmode="tel" autocomplete="off"></label></div>
@@ -532,21 +539,28 @@ function newOrderSheet(){
     foot:`<p class="err" role="alert"></p><button type="button" class="b b--do b--w" data-save="0">Lưu đơn</button><button type="button" class="b b--o b--w" data-save="1">Lưu và ghi đơn tiếp</button>`,
     focus:'[data-items] [data-inc]',
     bind(el){
-      let touched=false;
-      const upd=()=>{const it=readItems(el),n=sum(it,i=>i.qty),z=segVal(el,'zone'),goods=sum(it,i=>(i.price||0)*i.qty);
+      let touched=false,pTouched=false,tTouched=false;
+      // Bậc giá theo kế hoạch: khách thân, đặt sớm hoặc mua nhiều thì Ưu đãi; gõ giá tay thì giữ nguyên giá đã gõ
+      const price=()=>{const tb=el.querySelector('[data-seg="tier"]');if(!tb)return;const n=sum(readItems(el),i=>i.qty),chb=el.querySelector('[data-chips] [aria-pressed="true"]');
+        if(!tTouched){const k=CD.tier(c,n,chb?chb.dataset.v:'',el.querySelector('[name=date]').value);tb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===k)))}
+        if(!pTouched)el.querySelectorAll('[data-items] .itr').forEach(r=>{const pr=CD.tierPrice(c,r.dataset.code,+segVal(el,'tier'));if(pr!=null)r.querySelector('[data-price]').value=mfmt(pr)})};
+      el.addEventListener('input',e=>{if(e.target.closest('[data-price]'))pTouched=true},true);
+      const upd=()=>{price();const it=readItems(el),n=sum(it,i=>i.qty),z=segVal(el,'zone'),goods=sum(it,i=>(i.price||0)*i.qty);
         const f=el.querySelector('[name=ship_fee]');if(!touched)f.value=mfmt(shipRule(n,z));
         const sh=money(f.value)||0;el.querySelector('[data-sum]').textContent=vnd(goods+sh);
         el.querySelector('[data-sumx]').textContent=n?`${n} giỏ · tiền quà ${vnd(goods)} + ship ${vnd(sh)}`:'Chọn set và số lượng';
         el.querySelector('[data-shiphint]').textContent=peak()?'cao điểm Tết: nhập số đã báo':z?'theo bảng, sửa được':'';
         el.querySelector('[data-addr]').hidden=!z};
       bindItems(el,upd);bindMoney(el);
-      bindSeg(el,(n)=>{if(n==='zone')upd()});
+      bindSeg(el,(n)=>{if(n==='tier'){tTouched=true;pTouched=false}if(n==='zone'||n==='tier')upd()});
+      el.querySelector('[name=date]').addEventListener('change',upd);
       el.querySelector('[name=ship_fee]').addEventListener('input',()=>{touched=true;upd()});
-      el.querySelector('[data-chips]').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;b.parentNode.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+      el.querySelector('[data-chips]').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;b.parentNode.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));upd()});
       upd();
       el.addEventListener('click',async e=>{const b=e.target.closest('[data-save]');if(!b)return;
         const it=readItems(el);if(!it.length)return fieldErr(el,ERR.invalid_items);
         if(it.some(i=>i.price==null||isNaN(i.price)))return fieldErr(el,'Giá bán chưa đúng.');
+        const low=CD.underFloor(c,it);if(low.length&&!window.confirm(low.map(x=>x.i.name+' '+vnd(x.i.price)+', giá sàn '+vnd(x.f)).join('\n')+'\nBán dưới giá sàn?'))return;
         const ship=money(el.querySelector('[name=ship_fee]').value);if(ship!=null&&isNaN(ship))return fieldErr(el,ERR.invalid_money);
         const z=segVal(el,'zone'),ph=el.querySelector('[name=phone]').value.replace(/\D/g,'');
         if(ph&&!/^0\d{9,10}$/.test(ph))return fieldErr(el,ERR.invalid_phone);
@@ -668,6 +682,7 @@ function expSheet(id){
   openSheet({key:'exp-'+(id||'new'),title:id?'Sửa khoản chi':'Ghi chi',sub:esc(c.name),
     body:`${locked?`<div class="note"><span>${P(I.info,18)}</span><span>${ERR.locked}</span></div>`:''}
       <div class="fl"><span>Loại chi</span><div class="chips" data-chips="cat">${CATS.map(([k,t])=>`<button type="button" class="chip" data-v="${k}" aria-pressed="${e.cat===k}">${t}</button>`).join('')}</div></div>
+      <div class="fl" data-adch${e.cat==='quangcao'?'':' hidden'}><span>Kênh quảng cáo</span>${seg('adch',e.ad_channel||'facebook',[['facebook','Facebook'],['tiktok','TikTok'],['google','Google'],['khac','Khác']])}</div>
       <label class="fl"><span>Nội dung</span><input class="in" name="name" value="${esc(e.name)}" placeholder="VD mứt nho vàng 40 hũ" autocomplete="off" data-autofocus></label>
       <div class="two"><label class="fl"><span>Số tiền</span>${moneyIn('amount',e.amount,'VD 4,5tr')}</label><label class="fl"><span>Số lượng <small>không bắt buộc</small></span><input class="in" name="units" inputmode="numeric" value="${e.units||''}"></label></div>
       <div class="two"><label class="fl"><span>Nơi mua</span><input class="in" name="vendor" value="${esc(e.vendor||'')}" autocomplete="off"></label><label class="fl"><span>Ngày</span><input class="in" type="date" name="spent_on" value="${esc(e.spent_on)}" max="${today()}"></label></div>
@@ -690,7 +705,7 @@ function expSheet(id){
           ask.hidden=false;ask.textContent='Xin thêm '+tr(need)+' vốn';sv.textContent='Lưu, chưa trả';sv.className='b b--o b--w'}
         else{pb.disabled=false;w.innerHTML='';ask.hidden=true;sv.textContent='Lưu khoản chi';sv.className='b b--do b--w'}};
       el.querySelector('[name=amount]').addEventListener('input',chk);chk();
-      el.querySelector('[data-chips]').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(!b)return;b.parentNode.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+      el.querySelector('[data-chips]').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(!b)return;b.parentNode.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));el.querySelector('[data-adch]').hidden=b.dataset.v!=='quangcao'});
       el.addEventListener('click',async ev=>{
         const s=ev.target.closest('[data-save],[data-askcap]'),d=ev.target.closest('[data-del]');
         if(s){const q=n=>el.querySelector(`[name=${n}]`),amt=money(q('amount').value),ask=s.hasAttribute('data-askcap');
@@ -702,6 +717,7 @@ function expSheet(id){
           fieldErr(el,'');
           if(ask)data.paid=false;
           await busy(s,async()=>{try{const row=await save('expense',id||null,data);
+            const ac=data.cat==='quangcao'?segVal(el,'adch'):'';if(ac!==(row.ad_channel||''))await save('ad-channel',row.id,{channel:ac}).catch(()=>{});
             if(ask){capSheet(c,{amount:need,expense_ids:[row.id],note:row.name});toast('Đã lưu khoản chi, chưa trả');return}
             toast('Đã lưu khoản chi');closeSheet()}catch(err){fieldErr(el,err&&err.message==='no_capital'&&err.data&&err.data.left!=null?'TK KINH DOANH LÀNH còn '+tr(err.data.left)+', chưa đủ cho khoản này. Lưu Chưa trả rồi xin thêm vốn.':errText(err))}})}
         if(d){if(!window.confirm('Xoá khoản chi "'+e.name+'"?'))return;
@@ -829,7 +845,8 @@ async function demoApi(method,body){
   return window.LANH_DEMO.handle(DB,method,body);
 }
 
-const h=location.hash.replace('#','');if(TABS.some(([k])=>k===h))S.tab=h;
+const CD=window.LanhCD({data:()=>D,camp,setTab,hash:setHash,S,esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,dcls});
+const h=location.hash.replace('#','');if(TABS.some(([k])=>k===h.split('/')[0])){S.tab=h.split('/')[0];const q=h.split('/')[1];if(q&&CD.SUBS.some(([k])=>k===q))S.sub=q}
 let pendAct=h==='ghi-don'?'new-order':h==='ghi-chi'?'new-exp':null;if(pendAct)history.replaceState(null,'',(DEMO?'?demo=1':location.pathname));
 if(DEMO)$('demo').hidden=false;
 start();

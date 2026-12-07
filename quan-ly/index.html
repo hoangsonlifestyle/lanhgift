@@ -356,6 +356,50 @@ button,a,label{touch-action:manipulation}
 .gsi.is-busy{opacity:.7;pointer-events:none}
 @media (hover:hover){.gsi:hover{background:#F8F9FA;box-shadow:0 1px 3px rgba(60,64,67,.3)}}
 .who{font-size:12.5px;color:var(--nhat);text-align:center}
+
+/* Tab Chiến dịch (07/12/2026): mục con, dòng nhắc, thanh kéo, giá cost, việc */
+.sub{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--be);overflow-x:auto;scrollbar-width:none;align-self:flex-start;max-width:100%}
+.sub::-webkit-scrollbar{display:none}
+.sub button{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:11px;border:0;background:transparent;font-weight:700;font-size:14px;color:var(--muc2);white-space:nowrap;transition:background-color .2s ease,color .2s ease}
+.sub [aria-current="page"]{background:#fff;color:var(--do-d);box-shadow:0 2px 8px rgba(43,26,18,.12)}
+@media (max-width:759px){.sub{align-self:stretch}.sub button{padding:0 13px;font-size:13.5px}}
+.al{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--kem2);color:var(--muc2)}
+.al>svg{flex:0 0 auto}.al b{display:block;font-size:14px;line-height:1.35}.al span{font-size:13px;line-height:1.4;color:var(--muc2)}
+.al--do{background:var(--do-nn);color:var(--do-d)}.al--kim{background:var(--kim-n);color:var(--kim-d)}.al--la{background:#EAF5EE;color:var(--la)}
+.al .b{flex:0 0 auto;color:var(--muc)}
+.al .grow{flex:1 1 190px}
+@media (max-width:480px){.al{flex-wrap:wrap}.al .b{margin-left:32px}}
+.bar--t{position:relative;overflow:visible;display:block}.bar--t i{border-radius:99px}.bar--t u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--muc)}
+.of{font-size:15px;font-weight:700;color:var(--nhat);margin-left:6px;white-space:nowrap}
+.g2--t .col{min-width:0}
+@media (max-width:979px){.g2--t .col{display:contents}.g2--t .nhac{order:-1}}
+@media (max-width:759px){.of{display:block;margin:2px 0 0;font-size:13px}}
+.k2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kn{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ch{width:100%;height:auto;display:block;font-family:inherit}.ch text{font-size:12px;fill:var(--nhat)}
+.gc{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+@media (min-width:900px){.gc{grid-template-columns:repeat(2,minmax(0,1fr))}.g2--e{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cm{display:grid;gap:8px}
+.col>.cd .cm{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.tb--c td:first-child{white-space:normal}
+.lk{border:0;background:none;padding:6px 0;margin:-6px 0;text-align:left;font-weight:600;color:var(--do-d);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(142,27,18,.3)}
+.lk--b{color:var(--muc);text-decoration:none;font-weight:400;min-width:0}
+.leg--2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.grp{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:var(--kem2)}
+.rg{display:flex;flex-direction:column;gap:2px}.rg>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rg label{font-size:14px;font-weight:600}.rg output{font-size:16px;font-weight:800;color:var(--do-d);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rg input{width:100%;height:40px;margin:0;accent-color:var(--do);touch-action:pan-y}
+#pl-scen button{min-height:52px;line-height:1.25}#pl-scen .xs{font-weight:500}
+#pl-res.col{gap:12px}
+.pl-st{display:none}
+@media (max-width:979px){.pl-st{display:flex;justify-content:space-between;gap:12px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));z-index:5;padding:10px 14px;border-radius:14px;background:var(--muc);color:#FFFDF8;font-size:14px;box-shadow:0 6px 18px rgba(43,26,18,.22)}}
+@media (max-width:759px){.tb--k th:nth-child(2),.tb--k td:nth-child(2),.tb--k th:nth-child(5),.tb--k td:nth-child(5){display:none}}
+.tk{display:flex;align-items:center;gap:6px;min-height:52px;padding:4px 6px 4px 12px;border-radius:14px;background:var(--kem2)}
+.tk label{display:flex;gap:12px;align-items:center;flex:1 1 auto;min-width:0;min-height:44px;font-size:14px;font-weight:600;line-height:1.35;cursor:pointer}
+.tk input{width:20px;height:20px;margin:0;accent-color:var(--la);flex:0 0 auto}
+.tk.is-done label span{color:var(--nhat);text-decoration:line-through}
+.tk__d{border:0;background:none;min-width:84px;min-height:44px;padding:0 6px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.25;border-radius:10px}
+@media (hover:hover){.tk__d:hover{background:var(--be)}}
 </style>
 </head>
 <body>
@@ -389,6 +433,7 @@ button,a,label{touch-action:manipulation}
 </main>
 <div id="sheet-root"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/quan-ly/chien-dich.js" defer></script>
 <script src="/quan-ly/app.js" defer></script>
 </body>
 </html>
