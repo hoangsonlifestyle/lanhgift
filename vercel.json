@@ -71,6 +71,13 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/qua-tet-doanh-nghiep",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/quan-ly/google",
