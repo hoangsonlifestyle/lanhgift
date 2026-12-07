@@ -8,7 +8,8 @@ const CHOT=['da-xac-nhan','dang-giao','da-giao','da-nhan-tien'];
 const KIND=[['mut','Hũ mứt'],['hang','Hàng khác'],['baobi','Bao bì']],KN=Object.fromEntries(KIND);
 const KC={mut:'var(--do)',hang:'var(--kim)',baobi:'var(--la)',ban:'#7A6656'};
 const AREAS=['Hàng','Facebook','Email','TikTok','Trực tiếp','Nội dung','Web','Kế hoạch'];
-const IC={lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flag:'<path d="M5.5 21V4M5.5 4.5h11.5l-2.2 3.7 2.2 3.8H5.5"/>'};
+const AC={'Hàng':'var(--kim)','Facebook':'var(--xanh)','Email':'var(--la)','TikTok':'var(--muc)','Trực tiếp':'var(--do)','Nội dung':'#8C5A9C','Web':'#2F8F8B','Kế hoạch':'#A8937A'};
+const IC={clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',lines:'<path d="M5 7h14M5 12h14M5 17h9"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flag:'<path d="M5.5 21V4M5.5 4.5h11.5l-2.2 3.7 2.2 3.8H5.5"/>'};
 const dn=s=>Math.round(Date.parse(s+'T00:00:00+07:00')/864e5),dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
 const days=(a,b)=>dn(b)-dn(a),k1=n=>Math.round(n/1000)+'k',r1000=n=>Math.round(n/100)*100;
 const name=(c,code)=>((c.sets||[]).find(s=>s.code===code)||{}).name||code,listPrice=(c,code)=>((c.sets||[]).find(s=>s.code===code)||{}).price||0;
@@ -270,16 +271,98 @@ function hist(c){
   return card('Nhật ký kho','mới nhất trước',`<div class="lst">${L.map(m=>`<div class="lr" style="min-height:48px"><span class="grow"><b style="font-size:14px">${esc(mn(m.material_id))} × ${m.qty}</b> <span class="xs">${dm(m.on_date)}${m.note?' · '+esc(m.note):''}</span></span>${tag(KT[m.kind][0],KT[m.kind][1])}${c.status!=='settled'?`<button type="button" class="b b--g b--sm" ${cd('mvdel',m.id)} aria-label="Xoá dòng ${esc(mn(m.material_id))}">Xoá</button>`:''}</div>`).join('')}</div>`);
 }
 
-/* ---------------- Lịch việc ---------------- */
+/* ---------------- Lịch việc: bảng cột kéo thả ---------------- */
+const COLS=[['todo','Cần làm'],['doing','Đang làm'],['done','Đã xong']];
+const stOf=t=>t.status||(t.done_at?'done':'todo');
+// Chưa kéo tay thì xếp theo hạn; đã kéo thì giữ chỗ Sơn đặt
+const posOf=t=>t.pos!=null?t.pos:(t.due?dn(t.due):99999)*1000+t.id%1000;
+const inCol=(L,k)=>L.filter(t=>stOf(t)===k).sort((a,b)=>k==='done'?(b.done_at||'').localeCompare(a.done_at||''):posOf(a)-posOf(b));
+function taskCard(x,t){
+  const st=stOf(x),late=st!=='done'&&x.due&&x.due<t,soon=st!=='done'&&x.due&&!late&&days(t,x.due)<=2;
+  return `<article class="bv__c${st==='done'?' is-done':''}" data-card="${x.id}"><i class="bv__l" style="background:${AC[x.area]||'#A8937A'}" aria-hidden="true"></i>
+    <div class="bv__r"><label class="bv__k"><input type="checkbox" ${cd('tick',x.id)}${st==='done'?' checked':''} aria-label="Xong: ${esc(x.name)}"></label><button type="button" class="bv__n" ${cd('task',x.id)}>${esc(x.name)}</button></div>
+    <div class="bv__m">${x.due?`<span class="bv__d${late?' is-late':soon?' is-soon':''}">${P(IC.clock,14)}${dm(x.due)}${late?' · quá hạn':''}</span>`:''}${x.note?`<span title="Có ghi chú">${P(IC.lines,14)}</span>`:''}<span class="bv__a">${esc(x.area||'')}</span></div></article>`;
+}
 function rTasks(c){
-  const L=D().tasks.filter(t=>t.campaign_id===c.id),t=today(),open=L.filter(x=>!x.done_at),done=L.filter(x=>x.done_at),p=plan(c),dow=(new Date(t+'T12:00:00+07:00').getUTCDay()+6)%7;
-  const add=n=>new Date((dn(t)+n)*864e5+432e5).toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}),w0=add(6-dow),w1=add(13-dow);
-  const G=[['Quá hạn',open.filter(x=>x.due&&x.due<t)],['Tuần này, đến '+dm(w0),open.filter(x=>x.due&&x.due>=t&&x.due<=w0)],['Tuần sau, đến '+dm(w1),open.filter(x=>x.due&&x.due>w0&&x.due<=w1)],['Sau đó',open.filter(x=>!x.due||x.due>w1)],['Đã xong',done.slice().sort((a,b)=>b.done_at.localeCompare(a.done_at))]].filter(g=>g[1].length);
-  const item=x=>`<div class="tk${x.done_at?' is-done':''}"><label><input type="checkbox" ${cd('tick',x.id)}${x.done_at?' checked':''}><span>${esc(x.name)}</span></label><button type="button" class="tk__d" ${cd('task',x.id)} aria-label="Sửa việc ${esc(x.name)}"><b class="num${!x.done_at&&x.due&&x.due<t?' neg':''}">${x.due?dm(x.due):'—'}</b><span class="xs">${x.auto?'Theo kế hoạch':esc(x.area||'')}</span></button></div>`;
-  const nx=open.filter(x=>x.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
+  const A=D().tasks.filter(t=>t.campaign_id===c.id),t=today(),done=A.filter(x=>stOf(x)==='done'),open=A.filter(x=>stOf(x)!=='done'),p=plan(c),ars=AREAS.filter(a=>A.some(x=>x.area===a));
+  if(S.tf&&!ars.includes(S.tf))S.tf='';
+  const L=S.tf?A.filter(x=>x.area===S.tf):A,late=open.filter(x=>x.due&&x.due<t).length,nx=open.filter(x=>x.due&&x.due>=t).sort((a,b)=>a.due.localeCompare(b.due))[0];
   const keys=p?[[p.start,'mở bán'],...(p.waves||[]).map(w=>[w.by,'chốt đợt '+w.n]),[p.provCut,'hạn đi tỉnh'],[p.cityCut||p.end,'hạn nội thành']].filter(a=>a[0]).sort((a,b)=>a[0].localeCompare(b[0])):[];
-  return `<section class="cd"><div class="hd"><div><h3>${L.length?`${done.length} trên ${L.length} việc đã xong`:'Chưa có việc'}</h3>${nx?`<p class="s">Gần nhất: ${esc(nx.name)}, hạn ${dm(nx.due)}</p>`:''}</div><button type="button" class="b b--do b--sm" ${cd('task')}>${P(I.plus,16)}Thêm việc</button></div>${L.length?tbar(done.length/L.length*100,'var(--la)'):''}${keys.length?`<div class="leg" style="gap:6px 20px">${keys.map(a=>`<span><b class="num">${dm(a[0])}</b> ${a[1]}</span>`).join('')}</div>`:''}</section>
-  <div class="gc">${G.map(g=>`<section class="cd" style="gap:8px"><div class="hd"><h3${g[0]==='Quá hạn'?' class="neg"':''}>${g[0]}</h3><span class="xs">${g[1].length} việc</span></div>${g[1].map(item).join('')}</section>`).join('')}</div>`;
+  const col=([k,n])=>{const X=inCol(L,k);return `<section class="bv__col" data-col="${k}" aria-label="${n}"><div class="bv__h"><h3>${n}</h3><span class="bv__q">${X.length}</span></div>
+    <div class="bv__list">${X.map(x=>taskCard(x,t)).join('')}${X.length?'':`<p class="bv__e">${k==='todo'?'Chưa có việc':'Kéo thẻ vào đây'}</p>`}</div>
+    ${S.add===k?`<form class="bv__f" data-addform="${k}"><textarea class="in" rows="2" maxlength="120" placeholder="Nhập tên việc" aria-label="Tên việc mới"></textarea><div class="acts"><button type="submit" class="b b--do b--sm">Thêm thẻ</button><button type="button" class="b b--g b--sm" ${cd('addx')}>Đóng</button></div></form>`:`<button type="button" class="bv__add" ${cd('add',k)}>${P(I.plus,16)}Thêm thẻ</button>`}</section>`};
+  return `<section class="cd"><div class="hd"><div><h3>${A.length?`${done.length} trên ${A.length} việc đã xong`:'Chưa có việc'}</h3>${late||nx?`<p class="s">${late?`<b class="neg">${late} việc quá hạn.</b> `:''}${nx?`Sắp tới: ${esc(nx.name)}, hạn ${dm(nx.due)}`:''}</p>`:''}</div><button type="button" class="b b--do b--sm" ${cd('task')}>${P(I.plus,16)}Thêm việc</button></div>${A.length?tbar(done.length/A.length*100,'var(--la)'):''}${keys.length?`<div class="leg" style="gap:6px 20px">${keys.map(a=>`<span><b class="num">${dm(a[0])}</b> ${a[1]}</span>`).join('')}</div>`:''}</section>
+  ${ars.length>1?`<div class="chips bv__chips" role="group" aria-label="Lọc theo mảng"><button type="button" class="chip" ${cd('tf','')} aria-pressed="${!S.tf}">Tất cả</button>${ars.map(a=>`<button type="button" class="chip" ${cd('tf',a)} aria-pressed="${S.tf===a}"><span class="bv__dot" style="background:${AC[a]}"></span>${a}</button>`).join('')}</div>`:''}
+  <div class="bv" id="bv">${COLS.map(col).join('')}</div>`;
+}
+async function taskPut(id,data){
+  const t=D().tasks.find(x=>x.id===id);if(!t)return;const old={...t};
+  Object.assign(t,data);if(data.status)t.done_at=data.status==='done'?t.done_at||new Date().toISOString():null;
+  render();try{await save('task',id,data)}catch(e){Object.assign(t,old);render();toast(errText(e))}
+}
+/* Kéo thả bằng chuột, hoặc nhấn giữ thẻ trên điện thoại */
+let dg=null,noClick=0;
+const lists=()=>[...document.querySelectorAll('#bv .bv__list')];
+function dgStart(){
+  const r=dg.card.getBoundingClientRect();dg.on=true;dg.dx=dg.x-r.left;dg.dy=dg.y-r.top;
+  dg.ghost=dg.card.cloneNode(true);Object.assign(dg.ghost.style,{width:r.width+'px',left:'0',top:'0'});dg.ghost.classList.add('bv__ghost');document.body.appendChild(dg.ghost);
+  dg.hole=document.createElement('div');dg.hole.className='bv__hole';dg.hole.style.height=r.height+'px';dg.card.after(dg.hole);dg.card.style.display='none';
+  document.body.classList.add('is-drag');if(dg.touch&&navigator.vibrate)navigator.vibrate(12);dgMove();dg.raf=requestAnimationFrame(dgLoop);
+}
+function dgMove(){
+  dg.ghost.style.transform=`translate(${dg.x-dg.dx}px,${dg.y-dg.dy}px) rotate(2deg)`;
+  const cols=[...document.querySelectorAll('#bv .bv__col')],near=cols.map(e=>{const r=e.getBoundingClientRect();return [e,dg.x<r.left?r.left-dg.x:dg.x>r.right?dg.x-r.right:0]}).sort((a,b)=>a[1]-b[1])[0];
+  if(!near)return;const list=near[0].querySelector('.bv__list'),cs=[...list.querySelectorAll('.bv__c')].filter(e=>e!==dg.card),mid=dg.y-dg.dy+dg.ghost.offsetHeight/2;
+  const nx=cs.find(e=>{const r=e.getBoundingClientRect();return mid<r.top+r.height/2});
+  if(nx){if(dg.hole.nextElementSibling!==nx)list.insertBefore(dg.hole,nx)}else if(dg.hole.parentNode!==list||dg.hole.nextElementSibling)list.appendChild(dg.hole);
+  cols.forEach(e=>e.classList.toggle('is-over',e===near[0]));
+}
+// Kéo sát mép thì bảng, cột hoặc trang tự cuộn
+function dgLoop(){
+  if(!dg||!dg.on)return;const kb=document.getElementById('bv'),b=kb.getBoundingClientRect(),list=dg.hole.parentNode,r=list.getBoundingClientRect();let m=false;
+  if(dg.x<b.left+44&&kb.scrollLeft>0){kb.scrollLeft-=6;m=true}else if(dg.x>Math.min(b.right,innerWidth)-44&&kb.scrollLeft<kb.scrollWidth-kb.clientWidth-1){kb.scrollLeft+=6;m=true}
+  if(list.scrollHeight>list.clientHeight+2){if(dg.y<r.top+40){list.scrollTop-=8;m=true}else if(dg.y>r.bottom-40){list.scrollTop+=8;m=true}}
+  if(dg.y<70){scrollBy(0,-9);m=true}else if(dg.y>innerHeight-90){scrollBy(0,9);m=true}
+  if(m)dgMove();dg.raf=requestAnimationFrame(dgLoop);
+}
+function dgEnd(drop){
+  if(!dg)return;const g=dg;dg=null;clearTimeout(g.t);if(!g.on)return;
+  cancelAnimationFrame(g.raf);noClick=Date.now();document.body.classList.remove('is-drag');g.ghost.remove();
+  const col=g.hole.closest('.bv__col'),id=+g.card.dataset.card,sib=(e,k)=>{do{e=e[k]}while(e&&(e===g.card||!e.dataset||!e.dataset.card));return e?D().tasks.find(x=>x.id===+e.dataset.card):null};
+  const a=sib(g.hole,'previousElementSibling'),b=sib(g.hole,'nextElementSibling'),st=col&&col.dataset.col,t=D().tasks.find(x=>x.id===id);
+  g.hole.remove();g.card.style.display='';document.querySelectorAll('.bv__col.is-over').forEach(e=>e.classList.remove('is-over'));
+  if(!drop||!t||!st)return render();
+  const same=stOf(t)===st,L=inCol(D().tasks.filter(x=>x.campaign_id===t.campaign_id&&(!S.tf||x.area===S.tf)),st),i=L.indexOf(t);
+  if(same&&(L[i-1]||null)===a&&(L[i+1]||null)===b)return render();
+  // Cột Đã xong mặc định xếp việc mới xong lên đầu, nên chỉ ghi lại vị trí ở hai cột còn lại
+  const data={};if(!same)data.status=st;
+  if(st==='done')data.pos=null;else data.pos=a&&b?(posOf(a)+posOf(b))/2:a?posOf(a)+500:b?posOf(b)-500:null;
+  taskPut(id,data);
+}
+document.addEventListener('pointerdown',e=>{
+  const card=e.target.closest&&e.target.closest('#bv .bv__c');if(!card||e.button||e.target.closest('.bv__k')||dg)return;
+  dg={card,id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,touch:e.pointerType!=='mouse',on:false};
+  if(dg.touch)dg.t=setTimeout(()=>{if(dg&&!dg.on)dgStart()},280);
+});
+document.addEventListener('pointermove',e=>{
+  if(!dg||e.pointerId!==dg.id)return;dg.x=e.clientX;dg.y=e.clientY;if(dg.on)return dgMove();
+  if(Math.hypot(dg.x-dg.x0,dg.y-dg.y0)>(dg.touch?9:5)){if(dg.touch)dgEnd();else dgStart()}
+});
+document.addEventListener('pointerup',e=>{if(dg&&e.pointerId===dg.id)dgEnd(true)});
+document.addEventListener('pointercancel',e=>{if(dg&&e.pointerId===dg.id)dgEnd(false)});
+document.addEventListener('touchmove',e=>{if(dg&&dg.on&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(dg&&dg.touch)e.preventDefault()});
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('#bv'))e.preventDefault()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dg&&dg.on){dgEnd(false);return}
+  const f=e.target.closest&&e.target.closest('[data-addform]');if(!f)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addCard(f)}else if(e.key==='Escape'){S.add=null;f.querySelector('textarea').value='';render()}});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-addform]');if(f){e.preventDefault();addCard(f)}});
+// Vừa kéo xong thì bỏ cú bấm kèm theo, khỏi mở nhầm hộp Sửa việc
+document.addEventListener('click',e=>{if(noClick&&Date.now()-noClick<350&&e.target.closest&&e.target.closest('#bv')){e.preventDefault();e.stopPropagation()}noClick=0},true);
+function addFocus(){const x=document.querySelector('[data-addform] textarea');if(x){x.focus({preventScroll:true});x.scrollIntoView({block:'nearest',inline:'nearest'})}}
+async function addCard(f){
+  const c=K.camp(),x=f.querySelector('textarea'),nm=x.value.trim().replace(/\s+/g,' '),k=f.dataset.addform;if(!c)return;if(nm.length<2)return x.focus();
+  x.value='';x.disabled=true;
+  try{await save('task',null,{campaign_id:c.id,name:nm,status:k,area:S.tf||''});addFocus()}catch(e){x.disabled=false;x.value=nm;toast(errText(e))}
 }
 
 /* ---------------- hộp nhập ---------------- */
@@ -342,18 +425,20 @@ function lossSheet(c){
         fieldErr(el,'');await busy(ev.target,async()=>{try{await save('stock',null,{campaign_id:c.id,on_date:el.querySelector('[name=d]').value,note:el.querySelector('[name=note]').value||(k==='bieu'?name(c,s)+' × '+q:''),list});toast('Đã ghi');closeSheet()}catch(e){fieldErr(el,errText(e))}})})}});
 }
 function taskSheet(c,id){
-  const t=id?D().tasks.find(x=>x.id===id):{name:'',due:today(),area:'Hàng'};if(!t)return;
+  const t=id?D().tasks.find(x=>x.id===id):{name:'',due:today(),area:S.tf||'Hàng',status:'todo'};if(!t)return;
   openSheet({key:'task-'+(id||'new'),title:id?'Sửa việc':'Thêm việc',sub:esc(c.name),
     body:`<label class="fl"><span>Việc</span><input class="in" name="name" value="${esc(t.name)}" autocomplete="off" data-autofocus></label>
+      <div class="fl"><span>Cột</span>${seg('tst',stOf(t),COLS)}</div>
       <label class="fl"><span>Hạn</span><input class="in" type="date" name="due" value="${esc(t.due||'')}"></label>
-      <div class="fl"><span>Mảng</span><div class="chips" data-chips>${AREAS.map(a=>`<button type="button" class="chip" data-v="${a}" aria-pressed="${t.area===a}">${a}</button>`).join('')}</div></div>`,
+      <div class="fl"><span>Mảng</span><div class="chips" data-chips>${AREAS.map(a=>`<button type="button" class="chip" data-v="${a}" aria-pressed="${t.area===a}"><span class="bv__dot" style="background:${AC[a]}"></span>${a}</button>`).join('')}</div></div>
+      <label class="fl"><span>Ghi chú</span><textarea class="in" name="note" rows="3" maxlength="1000">${esc(t.note||'')}</textarea></label>`,
     foot:`<p class="err" role="alert"></p><button type="button" class="b b--do b--w" data-save>Lưu việc</button>${id?'<button type="button" class="b b--o b--w" data-del>Xoá việc</button>':''}`,
-    bind(el){el.addEventListener('click',async ev=>{const ch=ev.target.closest('.chip');if(ch){el.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b===ch)));return}
+    bind(el){bindSeg(el);el.addEventListener('click',async ev=>{const ch=ev.target.closest('.chip');if(ch){el.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b===ch)));return}
       const s=ev.target.closest('[data-save]'),x=ev.target.closest('[data-del]');
       if(x){if(!window.confirm('Xoá việc "'+t.name+'"?'))return;return busy(x,async()=>{try{await save('task-delete',id,{});toast('Đã xoá việc');closeSheet()}catch(e){fieldErr(el,errText(e))}})}
       if(!s)return;const nm=el.querySelector('[name=name]').value.trim();if(nm.length<2)return fieldErr(el,'Nhập tên việc.');
       const a=el.querySelector('.chip[aria-pressed="true"]');fieldErr(el,'');
-      await busy(s,async()=>{try{await save('task',id||null,{...(id?{}:{campaign_id:c.id}),name:nm,due:el.querySelector('[name=due]').value,area:a?a.dataset.v:''});toast('Đã lưu việc');closeSheet()}catch(e){fieldErr(el,errText(e))}})})}});
+      await busy(s,async()=>{try{await save('task',id||null,{...(id?{}:{campaign_id:c.id}),name:nm,due:el.querySelector('[name=due]').value,area:a?a.dataset.v:'',note:el.querySelector('[name=note]').value,status:segVal(el,'tst')});toast('Đã lưu việc');closeSheet()}catch(e){fieldErr(el,errText(e))}})})}});
 }
 
 /* ---------------- sự kiện ---------------- */
@@ -362,6 +447,9 @@ function goSub(k){S.sub=k;mv=true;if(S.tab!=='chien-dich')K.setTab('chien-dich')
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-cd]');if(!t)return;const a=t.dataset.cd,id=t.dataset.id!=null?+t.dataset.id:null,c=K.camp();
   if(a==='sub')return goSub(t.dataset.id);
+  if(a==='tf'){S.tf=t.dataset.id;return render()}
+  if(a==='add'){S.add=t.dataset.id;render();return addFocus()}
+  if(a==='addx'){S.add=null;return render()}
   if(!c)return;
   if(a==='mat')matSheet(c,id);else if(a==='jar')jarSheet(c);else if(a==='recv')recvSheet(c);else if(a==='loss')lossSheet(c);else if(a==='task')taskSheet(c,id);
   else if(a==='scen'){const d=draft(c),s=d.p.scen[id];d.p.sets.forEach(x=>{if(s.t[x.code]!=null)x.target=s.t[x.code]});['ads','ship','content'].forEach(k=>{if(s[k]!=null)d.p[k]=s[k]});d.hu=d.hu0;d.key=id;d.ask=false;render()}
@@ -370,14 +458,15 @@ document.addEventListener('click',async e=>{
   else if(a==='pack')busy(t,async()=>{try{await save('pack',id,{on:true});toast('Đã đánh dấu gói xong')}catch(err){toast(errText(err))}});
   else if(a==='mvdel'){if(window.confirm('Xoá dòng kho này?'))busy(t,async()=>{try{await save('stock-delete',id,{});toast('Đã xoá')}catch(err){toast(errText(err))}})}
 });
-document.addEventListener('change',async e=>{const t=e.target.closest('[data-cd="tick"]');if(!t)return;t.disabled=true;try{await save('task',+t.dataset.id,{done:t.checked})}catch(err){t.checked=!t.checked;t.disabled=false;toast(errText(err))}});
+document.addEventListener('change',async e=>{const t=e.target.closest('[data-cd="tick"]');if(!t)return;taskPut(+t.dataset.id,{status:t.checked?'done':'todo',pos:null})});
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.rg){const c=K.camp();if(c)planInput(c,e.target)}});
 
 return {SUBS,subNav,costMini,tier,tierPrice,floor,plan,
   view(c){return ({'theo-doi':rTrack,'ke-hoach':rPlan,'gia-cost':rCost,kho:rStock,viec:rTasks}[S.sub]||rTrack)(c)},
   moved(){const x=mv;mv=false;return x},
   // Đang kéo thanh ở Kế hoạch thì lượt tự cập nhật 20 giây không vẽ lại màn hình
-  busy(){const a=document.activeElement;return S.tab==='chien-dich'&&S.sub==='ke-hoach'&&a&&a.dataset&&!!a.dataset.rg},
+  // Đang kéo thẻ hoặc đang gõ thẻ mới ở Lịch việc cũng vậy
+  busy(){const a=document.activeElement;if(dg&&dg.on)return true;if(S.tab!=='chien-dich'||!a)return false;return S.sub==='ke-hoach'&&a.dataset&&!!a.dataset.rg||S.sub==='viec'&&!!(a.closest&&a.closest('[data-addform]')&&a.value)},
   // Hộp Ghi đơn: gợi ý giá theo bậc; hỏi lại khi bán dưới giá sàn
   underFloor(c,items){return items.map(i=>({i,f:floor(c,i.code)})).filter(x=>x.f&&x.i.price<x.f)},
   merge(j){const d=D(),up=(L,r)=>{const i=L.findIndex(x=>x.id===r.id);if(i>=0)L[i]=r;else L.push(r)};

@@ -142,7 +142,7 @@ if(PWA)document.documentElement.classList.add('pwa');
   addEventListener('touchcancel',()=>{y0=null;p=0;reset()},{passive:true});
 })();
 /* Bàn phím mở (ô tìm đơn): giấu thanh dưới cho khỏi che */
-document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input,textarea,select')&&!e.target.closest('#sheet-root'))document.body.classList.add('kb')});
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input:not([type=checkbox]):not([type=range]),textarea,select')&&!e.target.closest('#sheet-root'))document.body.classList.add('kb')});
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('input,textarea,select'))document.body.classList.remove('kb')},60));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/quan-ly-sw.js',{scope:'/quan-ly'}).catch(()=>{});
 $('bell').addEventListener('click',async()=>{beep();if('Notification' in window){const p=await Notification.requestPermission();if(p==='granted'){$('bell').hidden=true;toast('Đã bật báo đơn mới')}}});
@@ -205,8 +205,9 @@ function render(){
   const fn={'tong-quan':rOverview,'don':rOrders,'chi':rExpenses,'chien-dich':(x,y)=>x?CD.subNav()+(S.sub==='cai-dat'?rCampaigns(x):CD.view(x)):rCampaigns(x)}[S.tab];
   if(S.tab==='don'&&$('oq')&&$('view').dataset.vt==='don'&&$('view').dataset.vc==String(S.camp)){rOrderList();return}
   $('view').dataset.vt=S.tab;$('view').dataset.vc=String(S.camp);
-  const sn=document.querySelector('.sub'),sx=sn?sn.scrollLeft:null;
+  const sn=document.querySelector('.sub'),sx=sn?sn.scrollLeft:null,kb=document.getElementById('bv'),kx=kb?[kb.scrollLeft,...[...kb.querySelectorAll('.bv__list')].map(e=>e.scrollTop)]:null;
   $('view').innerHTML=fn(c,v);
+  if(kx){const k2=document.getElementById('bv');if(k2){k2.scrollLeft=kx[0];k2.querySelectorAll('.bv__list').forEach((e,i)=>e.scrollTop=kx[i+1]||0)}}
   // Thanh mục con trên điện thoại: giữ chỗ đang cuộn, hoặc đưa mục đang mở vào giữa
   const sv=document.querySelector('.sub');if(sv){const a=sv.querySelector('[aria-current]');sv.scrollLeft=sx!=null&&!CD.moved()?sx:a?a.offsetLeft-sv.offsetLeft-(sv.clientWidth-a.offsetWidth)/2:0}
   if(S.tab==='don')rOrderList();

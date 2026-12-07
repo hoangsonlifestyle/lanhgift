@@ -48,10 +48,14 @@ create table public.campaign_tasks (
   name text not null check (char_length(name) between 2 and 120),
   due date,
   area text check (area is null or char_length(area) <= 20),
+  note text check (note is null or char_length(note) <= 1000),
+  status text not null default 'todo' check (status in ('todo', 'doing', 'done')),
+  pos double precision,
   auto boolean not null default false,
   done_at timestamptz,
   created_at timestamptz not null default now()
 );
+comment on column public.campaign_tasks.pos is 'Thứ tự thẻ trong cột khi Sơn kéo tay; trống = xếp theo hạn';
 create index campaign_tasks_campaign_idx on public.campaign_tasks (campaign_id, due);
 
 alter table public.campaign_plans enable row level security;
@@ -200,7 +204,7 @@ begin
   elsif p_action = 'task' then
     if p_id is null then
       if v_camp is null then raise exception 'invalid_campaign' using errcode = 'P0001'; end if;
-      vt.campaign_id := v_camp;
+      vt.campaign_id := v_camp; vt.status := 'todo';
     else
       select * into vt from public.campaign_tasks where id = p_id for update;
       if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
@@ -212,11 +216,16 @@ begin
       exception when others then raise exception 'invalid_date' using errcode = 'P0001'; end;
     end if;
     if d ? 'area' then vt.area := left(nullif(btrim(coalesce(d->>'area', '')), ''), 20); end if;
-    if d ? 'done' then vt.done_at := case when (d->>'done')::boolean then coalesce(vt.done_at, now()) else null end; end if;
+    if d ? 'note' then vt.note := left(nullif(btrim(coalesce(d->>'note', '')), ''), 1000); end if;
+    if d ? 'status' then vt.status := d->>'status'; end if;
+    if vt.status is null or vt.status not in ('todo', 'doing', 'done') then raise exception 'bad_input' using errcode = 'P0001'; end if;
+    vt.done_at := case when vt.status = 'done' then coalesce(vt.done_at, now()) else null end;
+    if d ? 'pos' then vt.pos := case when jsonb_typeof(d->'pos') = 'number' then (d->>'pos')::double precision end; end if;
     if p_id is null then
-      insert into public.campaign_tasks (campaign_id, name, due, area, done_at) values (vt.campaign_id, vt.name, vt.due, vt.area, vt.done_at) returning * into vt;
+      insert into public.campaign_tasks (campaign_id, name, due, area, note, status, pos, done_at)
+        values (vt.campaign_id, vt.name, vt.due, vt.area, vt.note, vt.status, vt.pos, vt.done_at) returning * into vt;
     else
-      update public.campaign_tasks set name = vt.name, due = vt.due, area = vt.area, done_at = vt.done_at where id = p_id returning * into vt;
+      update public.campaign_tasks set name = vt.name, due = vt.due, area = vt.area, note = vt.note, status = vt.status, pos = vt.pos, done_at = vt.done_at where id = p_id returning * into vt;
     end if;
     return json_build_object('task', row_to_json(vt));
 
