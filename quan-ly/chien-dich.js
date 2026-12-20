@@ -109,8 +109,9 @@ function track(c){
 function stock(c){
   const p=plan(c),st=stats(c);
   const rows=mats(c).map(m=>{const s=mvStat(m),co=opn(m),need=needOf(m,p),sp=stepOf(m);
-    const used=m.track?sum(Object.keys(m.bom||{}),k=>(st.set[k]?st.set[k].u:0)*m.bom[k])+s.bieu:0,lack=up(Math.max(0,need-co-s.nhap+s.hao),sp);
-    return {m,co,inn:s.nhap,hao:s.hao,used,left:co+s.nhap-s.hao-used,need,buy:up(Math.max(0,need-co),sp),lack,spent:s.amt+s.noamt*m.price,rest:lack*m.price,noexp:s.noexp}});
+    const used=m.track?sum(Object.keys(m.bom||{}),k=>(st.set[k]?st.set[k].u:0)*m.bom[k])+s.bieu:0,ex=Math.max(0,need-co-s.nhap+s.hao),lack=up(ex,sp);
+    const pt=p?sum(p.sets.filter(x=>+(m.bom||{})[x.code]>0),x=>(x.target||0)+(x.gift||0)):0;
+    return {m,co,ex,pt,inn:s.nhap,hao:s.hao,used,left:co+s.nhap-s.hao-used,need,buy:up(Math.max(0,need-co),sp),lack,spent:s.amt+s.noamt*m.price,rest:lack*m.price,noexp:s.noexp}});
   const T=rows.filter(r=>r.m.track),codes=(p?p.sets.map(s=>s.code):(c.sets||[]).map(s=>s.code)),max={};
   codes.forEach(k=>{const A=T.filter(r=>+(r.m.bom||{})[k]>0).map(r=>Math.floor(Math.max(0,r.left)/r.m.bom[k]+1e-6));max[k]=A.length?Math.min(...A):0});
   const common=T.filter(r=>codes.every(k=>+(r.m.bom||{})[k]>0)).map(r=>({r,n:Math.min(...codes.map(k=>Math.floor(Math.max(0,r.left)/r.m.bom[k]+1e-6)))})).sort((a,b)=>a.n-b.n);
@@ -322,7 +323,8 @@ function rStock(c){
   const nm=m=>live?`<button type="button" class="lk" ${cd('mat',m.id)} aria-label="Sửa ${esc(m.name)}">${esc(m.name)}</button>`:`<b>${esc(m.name)}</b>`;
   const plus=m=>live&&kv?`<button type="button" class="b b--o b--sm pl" ${cd('buy',m.id)} aria-label="Mua thêm ${esc(m.name)}">${P(I.plus,16)}</button>`:'';
   const U=m=>`<span class="u"> ${esc(unitOf(m))}</span>`,V=n=>`<span class="vf">${vnd(n)}</span><span class="vs">${tr(n)}</span>`,mo=r=>r.lack&&!r.m.price?'<small>chưa có giá</small>':r.rest?`<b>${V(r.rest)}</b>`:r.lack?'':'<span class="pos">đủ</span>';
-  const rowM=r=>`<tr><td>${nm(r.m)}<small>${esc(bomTxt(c,r.m))}<span class="u"> · cần ${fq(r.need)}</span></small></td><td>${esc(unitOf(r.m))}</td><td>${fq(r.need)}</td><td>${r.co?fq(r.co):''}</td><td>${r.inn?fq(r.inn):''}</td><td><b>${fq(r.lack)}</b>${U(r.m)}</td><td>${vnd(r.m.price)}${r.m.price_state!=='chot'?'<small>tạm tính</small>':''}</td><td>${r.spent?V(r.spent):''}${r.noexp?'<small class="neg">chưa ghi chi</small>':''}</td><td>${mo(r)}</td><td>${plus(r.m)}</td></tr>`;
+  const pts=r=>r.m.bom_mode==='cover'&&r.pt?r.pt+' phần':'',rnd=r=>r.lack-r.ex>1e-6?`<small class="rn">làm tròn từ ${fq(r.ex)}</small>`:'';
+  const rowM=r=>`<tr><td>${nm(r.m)}<small>${esc(bomTxt(c,r.m))}<span class="u"> · ${pts(r)?pts(r)+' ':''}cần ${fq(r.need)}</span></small></td><td>${esc(unitOf(r.m))}</td><td>${fq(r.need)}${pts(r)?`<small>cho ${pts(r)}</small>`:''}</td><td>${r.co?fq(r.co):''}</td><td>${r.inn?fq(r.inn):''}</td><td><b>${fq(r.lack)}</b>${U(r.m)}${rnd(r)}</td><td>${vnd(r.m.price)}${r.m.price_state!=='chot'?'<small>tạm tính</small>':''}</td><td>${r.spent?V(r.spent):''}${r.noexp?'<small class="neg">chưa ghi chi</small>':''}</td><td>${mo(r)}</td><td>${plus(r.m)}</td></tr>`;
   const rowK=r=>r.m.track?`<tr><td>${nm(r.m)}<small>${r.left<-1e-6?'<b class="neg">thiếu '+fq(-r.left)+' '+esc(unitOf(r.m))+'</b>':r.lack?'còn phải mua '+fq(r.lack)+' '+esc(unitOf(r.m)):'đủ cả mùa'}</small></td><td>${esc(unitOf(r.m))}</td><td>${r.co?fq(r.co):''}</td><td>${r.inn?fq(r.inn):''}</td><td>${r.used?fq(r.used):''}</td><td>${r.hao?fq(r.hao):''}</td><td><b class="${r.left<-1e-6?'neg':''}">${fq(r.left)}</b>${U(r.m)}</td><td>${plus(r.m)}</td></tr>`
     :`<tr class="off"><td>${nm(r.m)}<small>không theo dõi kho</small></td><td>${esc(unitOf(r.m))}</td><td>${r.co?fq(r.co):''}</td><td>${r.inn?fq(r.inn):''}</td><td></td><td></td><td></td><td>${plus(r.m)}</td></tr>`;
   const NC=view==='mua'?10:8,blocks=[...G.map(g=>({g,L:x.rows.filter(r=>r.m.group_id===g.id)})),{g:null,L:x.rows.filter(r=>!G.some(g=>g.id===r.m.group_id))}].filter(o=>o.g||o.L.length);
@@ -511,7 +513,9 @@ function matSheet(c,id,tpl){
         if(pr&&on.length){const q1=per[on[0].code];
           each=cov?` Mỗi phần tốn ${vnd(Math.round(ef*q1))}: ${Math.round(ef)!==Math.round(pr)?'tiền cả mùa '+vnd(Math.round(gd))+' ÷ '+fq(qt/q1)+' phần':vnd(pr)+' ÷ '+fq(nN(1/q1))+' phần'}.`
             :' Mỗi phần tốn '+on.map(x=>short(x.name)+' '+vnd(Math.round(ef*per[x.code]))).join(', ')+'.'}
-        box.textContent=`Cả mùa cần ${fq(need)} ${u}${co?', có sẵn '+fq(co):''}${s0.nhap?', đã mua '+fq(s0.nhap):''}, còn mua ${fq(lack)} ${u}${pr&&lack?' × '+vnd(pr)+' = '+vnd(lack*pr):''}.${each}`};
+        const ex=Math.max(0,need-co-s0.nhap+s0.hao),pt=sum(p.sets.filter(x=>per[x.code]>0),x=>(x.target||0)+(x.gift||0));
+        const why=cov&&on.length?`Kế hoạch ${pt} phần (gồm set biếu) ÷ ${fq(nN(1/per[on[0].code]))} phần mỗi ${u}: `:'';
+        box.textContent=`${why}${why?'c':'C'}ả mùa cần ${fq(need)} ${u}${co?', có sẵn '+fq(co):''}${s0.nhap?', đã mua '+fq(s0.nhap):''}, còn mua ${fq(lack)} ${u}${lack-ex>1e-6?' (làm tròn lên từ '+fq(ex)+' vì mua nguyên '+u+')':''}${pr&&lack?' × '+vnd(pr)+' = '+vnd(lack*pr):''}.${each}`};
       // Đổi cách nhập định mức: chuyển số đang có sang cách mới, không mất
       bindSeg(el,(n)=>{if(n!=='bm')return pv();const cov=md()==='cover';
         if(cov){const L=QS.map(i=>[i.name.slice(2),pq(i.value)]).filter(a=>a[1]>0);if(L.length){if(L[0][1]<=1)ci.value=f6(1/L[0][1]);fc.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',String(L.some(a=>a[0]===b.dataset.s))))}}
