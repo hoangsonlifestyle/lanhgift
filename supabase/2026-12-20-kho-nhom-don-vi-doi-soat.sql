@@ -1,5 +1,5 @@
 -- Lành Quản lý · Hàng và kho: nhóm hàng, đơn vị, định mức số lẻ, lần mua gắn khoản chi (20/12/2026)
--- Chưa áp dụng: chờ Sơn duyệt. Mọi thay đổi đều thêm vào, không xoá dữ liệu nào.
+-- Đã áp dụng 20/12/2026 trên lanh-gift-orders sau khi Sơn duyệt. Mọi thay đổi đều thêm vào, không xoá dữ liệu nào.
 --  · material_groups: nhóm hàng theo chiến dịch; materials.group_id (xoá nhóm thì món về Chưa xếp nhóm)
 --  · materials.unit (đơn vị mua, đếm), materials.bom_mode: 'qty' = số đơn vị mỗi phần quà, 'cover' = 1 đơn vị gói được N phần, tính chung các set dùng món (mỗi set lưu 1/N, 8 chữ số thập phân)
 --  · bom, opening, stock_moves.qty nhận số lẻ (VD 1/32 cuộn mỗi phần, 2,5 kg)
