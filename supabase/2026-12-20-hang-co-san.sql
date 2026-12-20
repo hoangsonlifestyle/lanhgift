@@ -1,5 +1,6 @@
 -- Lành Quản lý · Hàng và kho: hàng có sẵn (20/12/2026)
 -- Hàng còn từ trước mùa, đã trả tiền. Số cần mua = cần cả mùa − có sẵn; giá cost tính hàng có sẵn giá 0.
+-- Đã áp dụng lên Supabase lanh-gift-orders ngày 20/12/2026 (Sơn duyệt), migration hang_co_san_2026_12_20.
 -- Thêm vào bản ghi món, không đổi gì cho bản dashboard cũ (bản cũ không gửi trường opening nên giữ nguyên số).
 
 alter table public.materials add column if not exists opening integer not null default 0
