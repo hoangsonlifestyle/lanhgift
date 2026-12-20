@@ -483,7 +483,8 @@ function matSheet(c,id,tpl){
       ${kv?`<label class="fl"><span>Nhóm</span><select class="in" name="g"><option value="">Chưa xếp nhóm</option>${G.map(g=>`<option value="${g.id}"${g.id===m.group_id?' selected':''}>${esc(g.name)}</option>`).join('')}</select></label>
       <div class="fl"><span>Đơn vị <small>đơn vị mua và đếm</small></span><div class="chips" data-units>${UNITS.map(x=>`<button type="button" class="chip" data-u="${x}" aria-pressed="${u0===x}">${x}</button>`).join('')}</div><input class="in" name="unit" value="${esc(u0)}" maxlength="16" placeholder="Hoặc gõ đơn vị khác, VD bó" autocomplete="off" aria-label="Đơn vị"></div>`:''}
       <div class="fl"><span>Loại hàng</span>${seg('kind',m.kind,KIND2)}<span class="xs">Hũ mứt mua theo đợt bán, dùng giá hũ ở Kế hoạch. Khi ghi chi: Hũ mứt và Hàng hoá vào Nhập hàng, Bao bì, thiệp vào Bao bì, thiệp.</span></div>
-      <div class="two"><label class="fl"><span>Đơn giá <small data-un>${kv?'mỗi '+esc(u0):''}</small></span>${moneyIn('price',m.price,'VD 25k')}</label><div class="fl"><span>Giá này</span>${seg('st',m.price_state,[['tam','Tạm tính'],['chot','Đã chốt']])}</div></div>
+      <div class="two"><label class="fl"><span>${kv?'Đơn giá dự kiến':'Đơn giá'} <small data-un>${kv?'mỗi '+esc(u0):''}</small></span>${moneyIn('price',m.price,'VD 25k')}</label><div class="fl"><span>Giá này</span>${seg('st',m.price_state,[['tam','Tạm tính'],['chot','Đã chốt']])}</div></div>
+      ${kv?`<div class="box box--be"><span class="xs">${s0.buys.length?`<b>Đã mua ${fq(s0.nhap)} ${esc(u0)} qua ${s0.buys.length} lần, tổng ${vnd(s0.amt+s0.noamt*(+m.price||0))}.</b> Đơn giá tự lấy theo lần mua gần nhất. Mua thêm thì bấm Ghi lần mua.`:`<b>Chưa ghi lần mua nào.</b> Đơn giá ở đây chỉ để tính trước khi mua, chưa phải tiền đã mua. Mua rồi thì ${id?'bấm Ghi lần mua':'lưu món, rồi bấm + ở dòng món'} để nhập số lượng và số tiền.`}</span></div>`:''}
       <div class="fl"><span>Định mức</span>${kv?seg('bm',mode,[['qty','Số lượng mỗi phần'],['cover','1 đơn vị gói được nhiều phần']]):''}
         <div class="fl" data-bmq${mode==='cover'?' hidden':''}><div class="two">${SS.map(x=>`<label class="fl"><span>${esc(x.name)} <small data-lab>${kv?lab(u0):'số lượng mỗi phần'}</small></span><input class="in" name="q_${esc(x.code)}" inputmode="decimal" value="${mode==='qty'?qv(x.code):''}" placeholder="0"></label>`).join('')}</div>${kv?'<span class="xs">Món đếm từng cái như hũ, hộp, giỏ, tem: nhập số lượng mỗi phần của từng set. Set không dùng thì để trống.</span>':''}</div>
         ${kv?`<div class="fl" data-bmc${mode==='cover'?'':' hidden'}>
@@ -495,7 +496,7 @@ function matSheet(c,id,tpl){
       ${coOn()?`<label class="fl"><span>Hàng có sẵn <small>${kv?'tính bằng '+esc(u0)+', ':''}còn từ trước, không phải mua, tính giá 0</small></span><input class="in" name="opening" inputmode="decimal" value="${opn(m)?fq(opn(m)):''}" placeholder="0"></label>`:''}
       <label class="ck"><input type="checkbox" name="track"${m.track?' checked':''}>Theo dõi tồn kho món này (tự trừ theo đơn)</label>
       ${kv?'<div class="box box--be"><span class="cap">Sau khi lưu</span><span class="xs" data-pv></span></div>':''}`,
-    foot:`<p class="err" role="alert"></p><button type="button" class="b b--do b--w" data-save>Lưu món</button>${id?'<button type="button" class="b b--o b--w" data-dup>Thêm món cùng định mức</button><button type="button" class="b b--g b--w" data-del>Xoá món</button>':''}`,
+    foot:`<p class="err" role="alert"></p><button type="button" class="b b--do b--w" data-save>Lưu món</button>${id?`<div class="two" style="grid-template-columns:${kv?'auto minmax(0,1fr)':'minmax(0,1fr)'}">${kv?'<button type="button" class="b b--o b--w" style="padding-left:14px;padding-right:14px" data-buy>Ghi lần mua</button>':''}<button type="button" class="b b--o b--w" style="min-width:0;white-space:normal;padding-left:12px;padding-right:12px" data-dup>Thêm món cùng định mức</button></div>`:''}${id?'<button type="button" class="b b--g b--w" data-del>Xoá món</button>':''}`,
     bind(el){bindMoney(el);
       const ui=el.querySelector('[name=unit]'),uv=()=>ui?(ui.value.trim()||'cái'):u0,md=()=>kv?segVal(el,'bm'):'qty',QS=[...el.querySelectorAll('[name^="q_"]')];
       const ci=el.querySelector('[name=cov]'),fc=el.querySelector('[data-for]'),onS=()=>fc?[...fc.querySelectorAll('[data-s]')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.s):[];
@@ -528,6 +529,7 @@ function matSheet(c,id,tpl){
       el.addEventListener('input',e=>{if(e.target!==ui)pv()});relab();
       el.addEventListener('click',async ev=>{const s=ev.target.closest('[data-save]'),x=ev.target.closest('[data-del]');
       if(ev.target.closest('[data-dup]'))return matSheet(c,null,m);
+      if(ev.target.closest('[data-buy]'))return buySheet(c,[id]);
       if(!s&&!x)return;
       if(x){if(!window.confirm('Xoá "'+m.name+'"? Món này sẽ không còn trong kế hoạch, giá cost và kho.'+(moves?' '+moves+' dòng kho của món này cũng không còn được tính.':'')))return;return busy(x,async()=>{try{await save('material',id,{active:false});S.pl=null;toast('Đã xoá món');closeSheet()}catch(e){fieldErr(el,errText(e))}})}
       const nm=el.querySelector('[name=name]').value.trim(),pr=money(el.querySelector('[name=price]').value),oi=el.querySelector('[name=opening]'),co=oi?pq(oi.value):null,u=uv(),cov=md()==='cover';
