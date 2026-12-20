@@ -393,8 +393,19 @@ button,a,label{touch-action:manipulation}
 #pl-res.col{gap:12px}
 .pl-st{display:none}
 @media (max-width:979px){.pl-st{display:flex;justify-content:space-between;gap:12px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));z-index:5;padding:10px 14px;border-radius:14px;background:var(--muc);color:#FFFDF8;font-size:14px;box-shadow:0 6px 18px rgba(43,26,18,.22)}}
-.tb--k th{white-space:normal;vertical-align:bottom;line-height:1.25}.tb--k td:first-child{min-width:132px}
-@media (max-width:759px){.tb--k th:nth-child(5),.tb--k td:nth-child(5),.tb--k th:nth-child(6),.tb--k td:nth-child(6),.tb--k th:nth-child(7),.tb--k td:nth-child(7){display:none}}
+.tb--k th{white-space:normal;vertical-align:bottom;line-height:1.25}.tb--k td:first-child{min-width:150px}
+/* Hàng và kho (20/12/2026): dòng nhóm, nút + từng món, đơn vị chỉ hiện trên điện thoại */
+.tb--k tr.gh td{text-align:left;background:var(--kem2);padding:6px 10px;border-bottom:1.5px solid var(--vien)}
+.gh__r{display:flex;align-items:center;gap:8px;min-height:40px}.gh__r .grow{min-width:0}
+.tb--k tr.off td{color:var(--nhat)}.tb--k td:last-child{text-align:right;width:52px}
+.tb--k .pl{width:40px;min-height:40px;padding:0;justify-content:center}.tb--k .u{display:none}.tb--k .vs{display:none}
+.hd--kho{flex-wrap:wrap;gap:10px}.hd--kho h3{margin-right:auto}.seg--kv{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:220px}
+.bl{display:grid;gap:8px;padding:10px 12px;border:1.5px solid var(--vien);border-radius:14px;background:var(--giay)}
+@media (max-width:759px){.tb--k .u{display:inline;font-size:12px;color:var(--nhat);font-weight:700}
+  .tb--k .vf{display:none}.tb--k .vs{display:inline}.tb--k td,.tb--k th{padding-left:6px;padding-right:6px}
+  .tb--mua th:nth-child(3),.tb--mua td:nth-child(3),.tb--mua th:nth-child(2),.tb--mua td:nth-child(2),.tb--mua th:nth-child(4),.tb--mua td:nth-child(4),.tb--mua th:nth-child(5),.tb--mua td:nth-child(5),.tb--mua th:nth-child(7),.tb--mua td:nth-child(7),.tb--mua th:nth-child(8),.tb--mua td:nth-child(8){display:none}
+  .tb--kho th:nth-child(2),.tb--kho td:nth-child(2),.tb--kho th:nth-child(5),.tb--kho td:nth-child(5),.tb--kho th:nth-child(6),.tb--kho td:nth-child(6){display:none}
+  .tb--k td:first-child{min-width:112px}.tb--k .pl{width:36px;min-height:36px}.seg--kv{width:100%;order:3}}
 /* Lịch việc: bảng cột kéo thả */
 .bv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
 .bv__col{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:20px;background:var(--be);max-height:calc(100dvh - 130px);min-height:150px;transition:box-shadow .15s ease}

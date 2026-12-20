@@ -96,12 +96,16 @@ function create(T){
   let mid=0;const mt=(name,kind,price,sv,dv,trk,st)=>({id:++mid,campaign_id:2,name:name+' (minh hoạ)',kind,price,price_state:st||'chot',bom:Object.assign({},sv?{'sum-vay':sv}:{},dv?{'doan-vien':dv}:{}),track:!!trk,sort:mid*10,active:true});
   const materials=[mt('Hũ mứt A','mut',20000,1,1,1,'tam'),mt('Hũ mứt B','mut',20000,1,1,1,'tam'),mt('Hũ mứt C','mut',20000,1,1,1,'tam'),mt('Hũ mứt D','mut',20000,0,1,1,'tam'),mt('Giỏ','hang',20000,1,1,1),mt('Trà','hang',10000,0,1,1),mt('Bao lì xì','hang',5000,0,1,1),mt('Hộp và giấy gói','baobi',10000,1,1,0),mt('Tem, dây, túi','baobi',10000,1,1,0)];
   materials[4].opening=30; // Giỏ còn từ mùa trước (minh hoạ)
+  // Nhóm, đơn vị (20/12/2026, minh hoạ): dây kraft mua theo cuộn, 1 cuộn gói được 32 phần
+  const groups=[{id:1,campaign_id:2,name:'Mứt và trà (minh hoạ)',sort:10},{id:2,campaign_id:2,name:'Giỏ, hộp, lì xì (minh hoạ)',sort:20},{id:3,campaign_id:2,name:'Giấy gói, dây (minh hoạ)',sort:30}];
+  materials.forEach((m,i)=>Object.assign(m,{unit:m.kind==='mut'?'hũ':'cái',bom_mode:'qty',group_id:i<4||i===5?1:i<8&&i!==5?2:3,opening:m.opening||0}));
   let sid=0;const stock_moves=[];materials.filter(m=>m.track).forEach(m=>stock_moves.push({id:++sid,campaign_id:2,material_id:m.id,kind:'nhap',qty:m.bom['sum-vay']?110:60,on_date:day(-9),note:'Đợt 1 (minh hoạ)',created_at:at(9,9)}));
   stock_moves.unshift({id:++sid,campaign_id:2,material_id:2,kind:'hao',qty:3,on_date:day(-5),note:'Vỡ hũ (minh hoạ)',created_at:at(5,9)});
+  materials.push({id:++mid,campaign_id:2,name:'Dây kraft (minh hoạ)',kind:'baobi',price:200000,price_state:'tam',bom:{'sum-vay':1/32,'doan-vien':1/32},track:true,sort:mid*10,active:true,unit:'cuộn',bom_mode:'cover',group_id:3,opening:1});
   let tid=0;const tkk=(name,n,area,done,auto)=>({id:++tid,campaign_id:2,name,due:day(n),area,auto:!!auto,status:done===1?'done':done===2?'doing':'todo',pos:null,note:null,done_at:done===1?at(-n,9):null,created_at:at(20,9)});
   const tasks=[tkk('Chốt nhà cung cấp mứt',-18,'Hàng',1),tkk('Chụp ảnh hai set mẫu',-12,'Nội dung',1),tkk('Nhận hàng đợt 1',-9,'Hàng',1),tkk('Gọi lại khách cũ',-1,'Trực tiếp'),tkk('Email nhắc ưu đãi',1,'Email',2),tkk('Quay 3 video TikTok',3,'TikTok',2),tkk('Quyết mua đợt 2',6,'Hàng',0,1),tkk('Chốt đơn đi tỉnh',21,'Hàng',0,1),tkk('Tắt quảng cáo',26,'Facebook')];
   orders.forEach(o=>o.packed_at=null);
-  return {campaigns,sources:clone(SRC),orders,expenses,capital_requests,sync_items,sync_runs,plans,materials,stock_moves,tasks,seq:{o:id,e:eid,c:2,r:2,m:mid,s:sid,t:tid,p:1},first:true};
+  return {campaigns,sources:clone(SRC),orders,expenses,capital_requests,sync_items,sync_runs,plans,materials,stock_moves,tasks,groups,seq:{o:id,e:eid,c:2,r:2,m:mid,s:sid,t:tid,p:1,g:3},first:true};
 }
 const shipBy=o=>{const k=o.ship_cost||0;if(k<=0)return 'none';if(o.status==='hoan-hang')return 'tk-kd';const b=o.ship_paid_by||(o.pay_method==='cod'?'tru-cod':'tk-kd');return b==='tru-cod'&&(o.got_amount||0)>=k?'tru-cod':'tk-kd'};
 const kdOut=(db,c,skip)=>db.expenses.filter(e=>e.campaign_id===c.id&&e.paid&&e.id!==skip).reduce((t,e)=>t+e.amount,0)
@@ -180,7 +184,7 @@ function saveCampaign(db,id,d){
   return clone(c);
 }
 function handle(db,method,body){
-  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,plans:db.plans,materials:db.materials,stock_moves:db.stock_moves,tasks:db.tasks,at:new Date().toISOString()});
+  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,plans:db.plans,materials:db.materials,stock_moves:db.stock_moves,tasks:db.tasks,groups:db.groups,at:new Date().toISOString()});
   const b=body||{},id=b.id==null?null:+b.id;
   if(b.action==='order')return {row:saveOrder(db,id,b.data||{})};
   if(b.action==='expense')return {row:saveExpense(db,id,b.data||{})};
@@ -203,11 +207,35 @@ function handle(db,method,body){
 function cdSave(db,a,id,d){
   if(d.campaign_id!=null){if(!camp(db,d.campaign_id))err('invalid_campaign');editable(db,d.campaign_id)}
   if(a==='plan'){const L=db.plans.filter(p=>p.campaign_id===+d.campaign_id);L.forEach(p=>p.status='old');const p={id:++db.seq.p,campaign_id:+d.campaign_id,version:L.length+1,status:'official',data:d.plan,note:null,created_at:new Date().toISOString()};db.plans.unshift(p);return {plan:p,campaign:saveCampaign(db,+d.campaign_id,d.campaign||{})}}
-  if(a==='material'){let m=id==null?{id:++db.seq.m,campaign_id:+d.campaign_id,sort:db.seq.m*10,active:true,track:false,bom:{},kind:'hang'}:db.materials.find(x=>x.id===id);if(!m)err('not_found');Object.assign(m,d);if(id==null)db.materials.push(m);return {materials:[m]}}
-  if(a==='opening'){return {materials:d.list.map(x=>Object.assign(db.materials.find(m=>m.id===x.id),{opening:num(x.opening,1e5)||0}))}}
+  if(a==='material'){let m=id==null?{id:++db.seq.m,campaign_id:+d.campaign_id,sort:db.seq.m*10,active:true,track:false,bom:{},kind:'hang',unit:'cái',bom_mode:'qty',group_id:null,opening:0}:db.materials.find(x=>x.id===id);if(!m)err('not_found');Object.assign(m,d);if(id==null)db.materials.push(m);return {materials:[m]}}
+  if(a==='opening'){return {materials:d.list.map(x=>Object.assign(db.materials.find(m=>m.id===x.id),{opening:Math.round((+String(x.opening).replace(',','.')||0)*100)/100}))}}
   if(a==='material-prices'){return {materials:d.list.map(x=>Object.assign(db.materials.find(m=>m.id===x.id),{price:num(x.price,1e7),price_state:x.price_state}))}}
   if(a==='stock'){const A=d.list.map(x=>({id:++db.seq.s,campaign_id:+d.campaign_id,material_id:x.material_id,kind:x.kind,qty:x.qty,on_date:d.on_date,note:d.note||null,created_at:new Date().toISOString()}));db.stock_moves.unshift(...A);d.list.forEach(x=>{if(x.kind==='nhap'&&x.price!=null)Object.assign(db.materials.find(m=>m.id===x.material_id),{price:x.price,price_state:'chot'})});return {stock:A,materials:db.materials.filter(m=>d.list.some(x=>x.material_id===m.id))}}
-  if(a==='stock-delete'){db.stock_moves=db.stock_moves.filter(x=>x.id!==id);return {stock_deleted:id}}
+  if(a==='stock-delete'){const v=db.stock_moves.find(x=>x.id===id);if(!v)err('not_found');db.stock_moves=db.stock_moves.filter(x=>x.id!==id);
+    if(v.expense_id&&d.with_expense&&!db.stock_moves.some(x=>x.expense_id===v.expense_id)){db.expenses=db.expenses.filter(e=>e.id!==v.expense_id);return {stock_deleted:id,expense_deleted:v.expense_id}}
+    return {stock_deleted:id}}
+  // Mua hàng: giống bo3_save 'buy', 'buy-edit', 'buy-link'
+  const nm=(m,q)=>('Mua '+m.name+' · '+String(Math.round(q*100)/100).replace('.',',')+' '+(m.unit||'cái')).slice(0,120);
+  const qn=v=>{const n=Number(String(v==null?'':v).replace(',','.'));if(!isFinite(n)||n<=0||n>1e5)err('invalid_items');return Math.round(n*100)/100};
+  if(a==='buy'){const mode=d.expense||'new',L=d.list||[];if(!L.length||L.length>30)err('invalid_items');
+    let link=null;if(mode==='link'){link=db.expenses.find(e=>e.id===+d.expense_id&&e.campaign_id===+d.campaign_id);if(!link)err('not_found')}
+    const back=clone({e:db.expenses,s:db.stock_moves,m:db.materials,seq:db.seq});
+    try{const A=[],E=link?[link]:[],M=[];
+      L.forEach(x=>{const m=db.materials.find(y=>y.id===+x.material_id&&y.campaign_id===+d.campaign_id);if(!m)err('not_found');const q=qn(x.qty),amt=x.amount==null||x.amount===''?null:num(x.amount,2e9);
+        let eid=link?link.id:null;if(mode==='new'){if(!amt)err('invalid_amount');const e=saveExpense(db,null,{campaign_id:+d.campaign_id,spent_on:d.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,q),amount:amt,vendor:d.vendor,paid:d.paid!==false,note:d.note});eid=e.id;E.push(e)}
+        const v={id:++db.seq.s,campaign_id:+d.campaign_id,material_id:m.id,kind:'nhap',qty:q,on_date:d.on_date,note:d.note||null,amount:amt,expense_id:mode==='none'?null:eid,created_at:new Date().toISOString()};
+        db.stock_moves.unshift(v);A.push(v);if(amt)Object.assign(m,{price:Math.round(amt/q),price_state:'chot'});M.push(m)});
+      return {stock:A,materials:M,expenses:E}}
+    catch(e){db.expenses=back.e;db.stock_moves=back.s;db.materials=back.m;db.seq=back.seq;throw e}}
+  if(a==='buy-edit'){const v=db.stock_moves.find(x=>x.id===id&&x.kind==='nhap');if(!v)err('not_found');const m=db.materials.find(y=>y.id===v.material_id);
+    if('qty' in d)v.qty=qn(d.qty);if('amount' in d)v.amount=d.amount==null?null:num(d.amount,2e9);['on_date','note'].forEach(k=>{if(k in d)v[k]=d[k]||(k==='note'?null:v[k])});
+    if(v.amount)Object.assign(m,{price:Math.round(v.amount/v.qty),price_state:'chot'});const E=[];
+    if(v.expense_id&&db.stock_moves.filter(x=>x.expense_id===v.expense_id).length===1){if(!v.amount)err('invalid_amount');const e0=db.expenses.find(e=>e.id===v.expense_id);E.push(saveExpense(db,v.expense_id,{amount:v.amount,spent_on:v.on_date,name:/^Mua /.test(e0.name)?nm(m,v.qty):e0.name}))}
+    return {stock:[v],materials:[m],expenses:E}}
+  if(a==='buy-link'){const v=db.stock_moves.find(x=>x.id===id&&x.kind==='nhap');if(!v||v.expense_id)err('bad_input');const m=db.materials.find(y=>y.id===v.material_id);if('amount' in d)v.amount=num(d.amount,2e9);if(!v.amount)err('invalid_amount');
+    const e=saveExpense(db,null,{campaign_id:v.campaign_id,spent_on:v.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,v.qty),amount:v.amount,vendor:d.vendor,paid:d.paid!==false});v.expense_id=e.id;return {stock:[v],expenses:[e],materials:[m]}}
+  if(a==='group'){let g=id==null?{id:++db.seq.g,campaign_id:+d.campaign_id,sort:db.seq.g*10}:db.groups.find(x=>x.id===id);if(!g)err('not_found');const n=String(d.name||'').trim();if(n.length<2)err('invalid_name');g.name=n;if(id==null)db.groups.push(g);return {group:g}}
+  if(a==='group-delete'){db.groups=db.groups.filter(x=>x.id!==id);const M=db.materials.filter(m=>m.group_id===id);M.forEach(m=>m.group_id=null);return {group_deleted:id,materials:M}}
   if(a==='task'){let t=id==null?{id:++db.seq.t,campaign_id:+d.campaign_id,auto:false,status:'todo',pos:null,note:null,done_at:null,created_at:new Date().toISOString()}:db.tasks.find(x=>x.id===id);if(!t)err('not_found');['name','due','area','note','pos'].forEach(k=>{if(k in d)t[k]=d[k]||null});if(d.status)t.status=d.status;t.done_at=t.status==='done'?t.done_at||new Date().toISOString():null;if(id==null)db.tasks.push(t);return {task:t}}
   if(a==='task-delete'){db.tasks=db.tasks.filter(x=>x.id!==id);return {task_deleted:id}}
   if(a==='pack'){const o=db.orders.find(x=>x.id===id);if(!o)err('not_found');o.packed_at=d.on?new Date().toISOString():null;return {order:o}}

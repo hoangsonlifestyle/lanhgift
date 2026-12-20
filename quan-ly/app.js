@@ -58,7 +58,7 @@ const ERR={invalid_items:'Chọn ít nhất một set, số lượng từ 1.',in
   code_taken:'Tên chiến dịch này đã có, đổi tên khác.',invalid_sets:'Danh sách set chưa đúng.',invalid_budget:'Ngân sách chưa đúng.',invalid_channel:'Nguồn đơn chưa đúng.',
   invalid_source:'Tên nguồn chưa đúng.',invalid_status:'Trạng thái chưa đúng.',upstream:'Máy chủ đang bận, thử lại.',bad_input:'Dữ liệu chưa đúng.',not_found:'Không còn dòng này, tải lại trang.',
   no_capital:'TK KINH DOANH LÀNH không đủ vốn cho khoản này. Lưu Chưa trả rồi xin thêm vốn.',sn_controls:'Chiến dịch đã nối Sơn Nga Family: quyết toán, mở lại, đổi mã làm ở Sơn Nga.',
-  wait_capital:'Chiến dịch đang chờ Sơn Nga duyệt vốn, chưa mở bán được.',invalid_money_to:'Chọn tài khoản tiền khách về.',invalid_ship_by:'Chọn cách trả phí ship.',invalid_plan:'Kế hoạch chưa đủ thông tin.'};
+  wait_capital:'Chiến dịch đang chờ Sơn Nga duyệt vốn, chưa mở bán được.',invalid_money_to:'Chọn tài khoản tiền khách về.',invalid_ship_by:'Chọn cách trả phí ship.',invalid_plan:'Kế hoạch chưa đủ thông tin.',invalid_qty:'Số lượng chưa đúng, VD 5 hoặc 2,5.'};
 const errText=e=>e&&e.message==='login'?'':ERR[e&&e.message]||'Chưa lưu được, thử lại.';
 
 const P=(d,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -67,7 +67,7 @@ const I={gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h
   check:'<path d="M5 12l5 5 9-10"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
 
 const DEMO=new URLSearchParams(location.search).has('demo');
-let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[],plans:[],materials:[],stock_moves:[],tasks:[]};
+let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[],plans:[],materials:[],stock_moves:[],tasks:[],groups:[]};
 const S={tab:'tong-quan',camp:null,f:'can',q:'',src:'all',sub:'theo-doi',pl:null};
 let seen=new Set(),first=true,timer=0,audio=null,DB=null;
 
@@ -88,7 +88,7 @@ async function save(action,id,data){
   if(action==='order'){upsert(D.orders,j.row);D.orders.sort((a,b)=>b.created_at.localeCompare(a.created_at));seen.add(j.row.id)}
   else if(action==='expense'){upsert(D.expenses,j.row);D.expenses.sort((a,b)=>b.spent_on.localeCompare(a.spent_on)||b.id-a.id)}
   else if(action==='campaign'){upsert(D.campaigns,j.row);D.campaigns.sort((a,b)=>a.id-b.id)}
-  else if(action==='expense-delete')D.expenses=D.expenses.filter(e=>e.id!==j.id);
+  else if(action==='expense-delete'){D.expenses=D.expenses.filter(e=>e.id!==j.id);if(D.stock_moves.some(m=>m.expense_id===j.id))D.stock_moves=D.stock_moves.map(m=>m.expense_id===j.id?{...m,expense_id:null}:m)}
   else if(action==='sources')D.sources=j.sources;
   else if(action==='capreq'){upsert(D.capital_requests,j.row);D.capital_requests.sort((a,b)=>b.id-a.id)}
   else if(action==='capreq-cancel'){const r=D.capital_requests.find(x=>x.id===j.id);if(r)r.status='huy'}
@@ -99,7 +99,7 @@ async function save(action,id,data){
 async function load(){
   try{
     const j=await api('GET');
-    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[],plans:j.plans||[],materials:j.materials||[],stock_moves:j.stock_moves||[],tasks:j.tasks||[]};
+    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[],plans:j.plans||[],materials:j.materials||[],stock_moves:j.stock_moves||[],tasks:j.tasks||[],groups:j.groups||null};
     const fresh=D.orders.filter(o=>!seen.has(o.id));
     if(!first&&fresh.length){const web=fresh.filter(o=>o.origin==='web');if(web.length)alertNew(web)}
     fresh.forEach(o=>{o._new=!first;seen.add(o.id)});first=false;
@@ -360,7 +360,7 @@ function rExpenses(c,v){
     ${v.cats.length?`<div class="k4">${v.cats.map(x=>`<div class="tl"><span class="cap">${x.l}</span><b>${tr(x.used)}</b><span class="bar"><i style="width:${x.plan?Math.min(100,Math.round(x.used/x.plan*100)):x.used?100:0}%;background:${x.plan&&x.used>x.plan?'var(--do)':'var(--kim)'}"></i></span><span class="xs">${x.plan?'ngân sách '+tr(x.plan):'chưa đặt ngân sách'}</span></div>`).join('')}</div>`:''}
   </section>
   <section class="cd"><div class="hd"><h3>Sổ chi</h3><span class="xs">${v.ex.length} dòng · mới nhất trước</span></div>
-  ${v.ex.length?`<div class="lst">${v.ex.map(e=>{const m=ymd(e.spent_on);return `<button type="button" class="lr" data-exp="${e.id}"><span class="dt"><b>${m?m[3]:'—'}</b><small>Th${m?+m[2]:''}</small></span><span class="grow"><b class="ell" style="display:block;font-size:14px">${esc(e.name)}</b><span class="xs">${CN[e.cat]}${e.units?' · '+e.units+' cái':''}${e.vendor?' · '+esc(e.vendor):''}</span></span><span style="text-align:right"><b class="num" style="display:block">${vnd(e.amount)}</b>${e.paid?'':'<span class="tg tg--warn">Chưa trả</span>'}</span></button>`}).join('')}</div>`:'<p class="empty">Chưa có khoản chi. Nhập hàng, bao bì, quảng cáo… ghi ở đây.</p>'}
+  ${v.ex.length?`<div class="lst">${v.ex.map(e=>{const m=ymd(e.spent_on);return `<button type="button" class="lr" data-exp="${e.id}"><span class="dt"><b>${m?m[3]:'—'}</b><small>Th${m?+m[2]:''}</small></span><span class="grow"><b class="ell" style="display:block;font-size:14px">${esc(e.name)}</b><span class="xs">${CN[e.cat]}${e.units?' · '+e.units+' cái':''}${e.vendor?' · '+esc(e.vendor):''}${D.stock_moves.some(m=>m.expense_id===e.id)?' · từ Hàng và kho':''}</span></span><span style="text-align:right"><b class="num" style="display:block">${vnd(e.amount)}</b>${e.paid?'':'<span class="tg tg--warn">Chưa trả</span>'}</span></button>`}).join('')}</div>`:'<p class="empty">Chưa có khoản chi. Nhập hàng, bao bì, quảng cáo… ghi ở đây.</p>'}
   </section>`;
 }
 
@@ -680,12 +680,15 @@ function expSheet(id){
   const locked=c.status==='settled';
   if(!e0&&locked){toast(ERR.locked);return}
   const e=e0||{cat:'nhap',name:'',amount:null,units:null,vendor:'',paid:true,spent_on:today(),note:''};
+  // Khoản chi ghi từ Hàng và kho (20/12/2026): số tiền sửa ở lần mua để kho và chi luôn khớp
+  const mvs=e0?D.stock_moves.filter(m=>m.expense_id===e0.id):[],solo=mvs.length===1;
   openSheet({key:'exp-'+(id||'new'),title:id?'Sửa khoản chi':'Ghi chi',sub:esc(c.name),
     body:`${locked?`<div class="note"><span>${P(I.info,18)}</span><span>${ERR.locked}</span></div>`:''}
+      ${mvs.length?`<div class="note"><span>${P(I.info,18)}</span><span>Khoản này ghi từ Hàng và kho (${mvs.length} lần mua).${solo?' Số tiền sửa ở lần mua để kho và chi luôn khớp.':' Sửa số tiền thì xem lại phần Đối soát ở Hàng và kho.'}</span></div><button type="button" class="b b--g" data-cd="mv" data-id="${mvs[0].id}">Mở lần mua</button>`:''}
       <div class="fl"><span>Loại chi</span><div class="chips" data-chips="cat">${CATS.map(([k,t])=>`<button type="button" class="chip" data-v="${k}" aria-pressed="${e.cat===k}">${t}</button>`).join('')}</div></div>
       <div class="fl" data-adch${e.cat==='quangcao'?'':' hidden'}><span>Kênh quảng cáo</span>${seg('adch',e.ad_channel||'facebook',[['facebook','Facebook'],['tiktok','TikTok'],['google','Google'],['khac','Khác']])}</div>
       <label class="fl"><span>Nội dung</span><input class="in" name="name" value="${esc(e.name)}" placeholder="VD mứt nho vàng 40 hũ" autocomplete="off" data-autofocus></label>
-      <div class="two"><label class="fl"><span>Số tiền</span>${moneyIn('amount',e.amount,'VD 4,5tr')}</label><label class="fl"><span>Số lượng <small>không bắt buộc</small></span><input class="in" name="units" inputmode="numeric" value="${e.units||''}"></label></div>
+      <div class="two"><label class="fl"><span>Số tiền</span>${moneyIn('amount',e.amount,'VD 4,5tr',solo?' readonly':'')}</label><label class="fl"><span>Số lượng <small>không bắt buộc</small></span><input class="in" name="units" inputmode="numeric" value="${e.units||''}"></label></div>
       <div class="two"><label class="fl"><span>Nơi mua</span><input class="in" name="vendor" value="${esc(e.vendor||'')}" autocomplete="off"></label><label class="fl"><span>Ngày</span><input class="in" type="date" name="spent_on" value="${esc(e.spent_on)}" max="${today()}"></label></div>
       <div class="fl"><span>Thanh toán</span>${seg('paid',e.paid?'1':'0',[['1','Đã trả'],['0','Chưa trả']])}</div>
       <div data-capwarn style="display:contents"></div>
@@ -721,7 +724,7 @@ function expSheet(id){
             const ac=data.cat==='quangcao'?segVal(el,'adch'):'';if(ac!==(row.ad_channel||''))await save('ad-channel',row.id,{channel:ac}).catch(()=>{});
             if(ask){capSheet(c,{amount:need,expense_ids:[row.id],note:row.name});toast('Đã lưu khoản chi, chưa trả');return}
             toast('Đã lưu khoản chi');closeSheet()}catch(err){fieldErr(el,err&&err.message==='no_capital'&&err.data&&err.data.left!=null?'TK KINH DOANH LÀNH còn '+tr(err.data.left)+', chưa đủ cho khoản này. Lưu Chưa trả rồi xin thêm vốn.':errText(err))}})}
-        if(d){if(!window.confirm('Xoá khoản chi "'+e.name+'"?'))return;
+        if(d){if(!window.confirm('Xoá khoản chi "'+e.name+'"?'+(mvs.length?' Hàng đã về vẫn giữ trong kho, chỉ bỏ khoản chi.':'')))return;
           await busy(d,async()=>{try{await save('expense-delete',id,{});toast('Đã xoá khoản chi');closeSheet()}catch(err){fieldErr(el,errText(err))}})}
       });
     }});
@@ -846,7 +849,7 @@ async function demoApi(method,body){
   return window.LANH_DEMO.handle(DB,method,body);
 }
 
-const CD=window.LanhCD({data:()=>D,camp,setTab,hash:setHash,S,esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,dcls});
+const CD=window.LanhCD({data:()=>D,camp,setTab,hash:setHash,capSheet:(...a)=>capSheet(...a),S,esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,dcls});
 const h=location.hash.replace('#','');if(TABS.some(([k])=>k===h.split('/')[0])){S.tab=h.split('/')[0];const q=h.split('/')[1];if(q&&CD.SUBS.some(([k])=>k===q))S.sub=q}
 let pendAct=h==='ghi-don'?'new-order':h==='ghi-chi'?'new-exp':null;if(pendAct)history.replaceState(null,'',(DEMO?'?demo=1':location.pathname));
 if(DEMO)$('demo').hidden=false;
