@@ -95,6 +95,7 @@ function create(T){
     scen:[{k:'Thận trọng',t:{'sum-vay':50,'doan-vien':70},ads:3500000},{k:'Kế hoạch',t:{'sum-vay':80,'doan-vien':100},ads:5000000},{k:'Vươn',t:{'sum-vay':110,'doan-vien':140},ads:7000000}],lim:{ad:180000,reserve:2000000,behind:10}}}];
   let mid=0;const mt=(name,kind,price,sv,dv,trk,st)=>({id:++mid,campaign_id:2,name:name+' (minh hoạ)',kind,price,price_state:st||'chot',bom:Object.assign({},sv?{'sum-vay':sv}:{},dv?{'doan-vien':dv}:{}),track:!!trk,sort:mid*10,active:true});
   const materials=[mt('Hũ mứt A','mut',20000,1,1,1,'tam'),mt('Hũ mứt B','mut',20000,1,1,1,'tam'),mt('Hũ mứt C','mut',20000,1,1,1,'tam'),mt('Hũ mứt D','mut',20000,0,1,1,'tam'),mt('Giỏ','hang',20000,1,1,1),mt('Trà','hang',10000,0,1,1),mt('Bao lì xì','hang',5000,0,1,1),mt('Hộp và giấy gói','baobi',10000,1,1,0),mt('Tem, dây, túi','baobi',10000,1,1,0)];
+  materials[4].opening=30; // Giỏ còn từ mùa trước (minh hoạ)
   let sid=0;const stock_moves=[];materials.filter(m=>m.track).forEach(m=>stock_moves.push({id:++sid,campaign_id:2,material_id:m.id,kind:'nhap',qty:m.bom['sum-vay']?110:60,on_date:day(-9),note:'Đợt 1 (minh hoạ)',created_at:at(9,9)}));
   stock_moves.unshift({id:++sid,campaign_id:2,material_id:2,kind:'hao',qty:3,on_date:day(-5),note:'Vỡ hũ (minh hoạ)',created_at:at(5,9)});
   let tid=0;const tkk=(name,n,area,done,auto)=>({id:++tid,campaign_id:2,name,due:day(n),area,auto:!!auto,status:done===1?'done':done===2?'doing':'todo',pos:null,note:null,done_at:done===1?at(-n,9):null,created_at:at(20,9)});
@@ -203,6 +204,7 @@ function cdSave(db,a,id,d){
   if(d.campaign_id!=null){if(!camp(db,d.campaign_id))err('invalid_campaign');editable(db,d.campaign_id)}
   if(a==='plan'){const L=db.plans.filter(p=>p.campaign_id===+d.campaign_id);L.forEach(p=>p.status='old');const p={id:++db.seq.p,campaign_id:+d.campaign_id,version:L.length+1,status:'official',data:d.plan,note:null,created_at:new Date().toISOString()};db.plans.unshift(p);return {plan:p,campaign:saveCampaign(db,+d.campaign_id,d.campaign||{})}}
   if(a==='material'){let m=id==null?{id:++db.seq.m,campaign_id:+d.campaign_id,sort:db.seq.m*10,active:true,track:false,bom:{},kind:'hang'}:db.materials.find(x=>x.id===id);if(!m)err('not_found');Object.assign(m,d);if(id==null)db.materials.push(m);return {materials:[m]}}
+  if(a==='opening'){return {materials:d.list.map(x=>Object.assign(db.materials.find(m=>m.id===x.id),{opening:num(x.opening,1e5)||0}))}}
   if(a==='material-prices'){return {materials:d.list.map(x=>Object.assign(db.materials.find(m=>m.id===x.id),{price:num(x.price,1e7),price_state:x.price_state}))}}
   if(a==='stock'){const A=d.list.map(x=>({id:++db.seq.s,campaign_id:+d.campaign_id,material_id:x.material_id,kind:x.kind,qty:x.qty,on_date:d.on_date,note:d.note||null,created_at:new Date().toISOString()}));db.stock_moves.unshift(...A);d.list.forEach(x=>{if(x.kind==='nhap'&&x.price!=null)Object.assign(db.materials.find(m=>m.id===x.material_id),{price:x.price,price_state:'chot'})});return {stock:A,materials:db.materials.filter(m=>d.list.some(x=>x.material_id===m.id))}}
   if(a==='stock-delete'){db.stock_moves=db.stock_moves.filter(x=>x.id!==id);return {stock_deleted:id}}

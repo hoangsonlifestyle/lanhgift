@@ -393,7 +393,8 @@ button,a,label{touch-action:manipulation}
 #pl-res.col{gap:12px}
 .pl-st{display:none}
 @media (max-width:979px){.pl-st{display:flex;justify-content:space-between;gap:12px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));z-index:5;padding:10px 14px;border-radius:14px;background:var(--muc);color:#FFFDF8;font-size:14px;box-shadow:0 6px 18px rgba(43,26,18,.22)}}
-@media (max-width:759px){.tb--k th:nth-child(2),.tb--k td:nth-child(2),.tb--k th:nth-child(5),.tb--k td:nth-child(5){display:none}}
+.tb--k th{white-space:normal;vertical-align:bottom;line-height:1.25}.tb--k td:first-child{min-width:132px}
+@media (max-width:759px){.tb--k th:nth-child(5),.tb--k td:nth-child(5),.tb--k th:nth-child(6),.tb--k td:nth-child(6),.tb--k th:nth-child(7),.tb--k td:nth-child(7){display:none}}
 /* Lịch việc: bảng cột kéo thả */
 .bv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
 .bv__col{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:20px;background:var(--be);max-height:calc(100dvh - 130px);min-height:150px;transition:box-shadow .15s ease}
