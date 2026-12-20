@@ -1,7 +1,7 @@
 -- Lành Quản lý · Hàng và kho: nhóm hàng, đơn vị, định mức số lẻ, lần mua gắn khoản chi (20/12/2026)
 -- Chưa áp dụng: chờ Sơn duyệt. Mọi thay đổi đều thêm vào, không xoá dữ liệu nào.
 --  · material_groups: nhóm hàng theo chiến dịch; materials.group_id (xoá nhóm thì món về Chưa xếp nhóm)
---  · materials.unit (đơn vị mua, đếm), materials.bom_mode: 'qty' = số đơn vị mỗi phần quà, 'cover' = 1 đơn vị gói được N phần (lưu 1/N)
+--  · materials.unit (đơn vị mua, đếm), materials.bom_mode: 'qty' = số đơn vị mỗi phần quà, 'cover' = 1 đơn vị gói được N phần, tính chung các set dùng món (mỗi set lưu 1/N, 8 chữ số thập phân)
 --  · bom, opening, stock_moves.qty nhận số lẻ (VD 1/32 cuộn mỗi phần, 2,5 kg)
 --  · stock_moves.amount (thành tiền lần mua), stock_moves.expense_id (khoản chi gắn kèm, xoá khoản chi thì chỉ bỏ gắn)
 --  · bo3_save thêm: buy, buy-edit, buy-link, group, group-delete; stock-delete xoá được khoản chi đi kèm
@@ -132,7 +132,7 @@ begin
       if jsonb_typeof(d->'bom') <> 'object' then raise exception 'bad_input' using errcode = 'P0001'; end if;
       for k in select jsonb_object_keys(d->'bom') loop
         if k !~ '^[a-z0-9-]{2,40}$' then raise exception 'bad_input' using errcode = 'P0001'; end if;
-        q := private.qty_or_null(d->'bom'->k, 1000, 6);
+        q := private.qty_or_null(d->'bom'->k, 1000, 8);
         if q is not null and q > 0 then b := b || jsonb_build_object(k, q); end if;
       end loop;
       vm.bom := b;
