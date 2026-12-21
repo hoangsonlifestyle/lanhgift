@@ -1,5 +1,5 @@
 -- 2026-12-21 · Số dư ngân hàng thật của TK KINH DOANH LÀNH, lấy từ Sơn Nga Family (SePay), để so với tiền sổ của chiến dịch.
--- CHƯA ÁP DỤNG: chờ Sơn duyệt. Tên migration: bank_tkkd_2026_12_21.
+-- Đã áp dụng 21/12/2026 (Sơn viết "Duyệt production" 15:13), tên migration bank_tkkd_2026_12_21. sync_report, bo2_data trên production khớp bản này (md5 8abf0360…, f5282105…).
 -- Chỉ lưu số dư và giờ giao dịch, không lưu số tài khoản. Sơn Nga gửi qua /api/sync (khoá đồng bộ), chỉ giữ số mới nhất.
 create table if not exists public.bank_balances (
   account text primary key check (account in ('tkkd')),
