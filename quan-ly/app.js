@@ -49,6 +49,11 @@ const shipBy=o=>{const k=o.ship_cost||0;if(k<=0)return 'none';if(o.status==='hoa
 const thuOf=o=>Math.max(0,(o.got_amount||0)-(shipBy(o)==='tru-cod'?o.ship_cost||0:0));
 const kdOut=c=>sum(D.expenses.filter(e=>e.campaign_id===c.id&&e.paid),e=>e.amount)+sum(D.orders.filter(o=>o.campaign_id===c.id&&DONE(o.status)&&shipBy(o)==='tk-kd'),o=>o.ship_cost);
 const capLeft=c=>linked(c)&&c.sn_capital!=null?c.sn_capital-kdOut(c):null;
+/* 21/12/2026: số dư ngân hàng thật của TK KINH DOANH LÀNH do Sơn Nga Family gửi sang (SePay). Các chiến dịch đang chạy dùng chung tài khoản,
+   nên so ngân hàng với sổ cả tài khoản. Lệch dưới 1.000đ coi là khớp, như Sơn Nga. Chỉ hiện lệch, không tự sửa sổ. */
+const bankTk=()=>(D.bank||[]).find(b=>b.account==='tkkd'&&b.balance!=null)||null;
+const tkCamps=()=>D.campaigns.filter(x=>linked(x)&&x.status!=='settled'&&x.sn_capital!=null);
+const tkBook=()=>sum(tkCamps(),capLeft);
 const pendReq=c=>D.capital_requests.find(r=>r.campaign_id===c.id&&r.status==='cho-duyet')||null;
 const MTO=[['hkd','TK HỘ KINH DOANH'],['rieng','Ví riêng Sơn']],SBY=[['tru-cod','Hãng trừ vào COD'],['tk-kd','TK KINH DOANH LÀNH']];
 const RQS={'cho-duyet':'Chờ Sơn Nga duyệt','da-duyet':'Đã duyệt','tu-choi':'Từ chối','huy':'Đã huỷ'};
@@ -67,7 +72,7 @@ const I={gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h
   check:'<path d="M5 12l5 5 9-10"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
 
 const DEMO=new URLSearchParams(location.search).has('demo');
-let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[],plans:[],materials:[],stock_moves:[],tasks:[],groups:[],notes:[]};
+let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[],bank:[],plans:[],materials:[],stock_moves:[],tasks:[],groups:[],notes:[]};
 const S={tab:'tong-quan',camp:null,f:'can',q:'',src:'all',sub:'theo-doi',pl:null};
 let seen=new Set(),first=true,timer=0,audio=null,DB=null;
 
@@ -99,7 +104,7 @@ async function save(action,id,data){
 async function load(){
   try{
     const j=await api('GET');
-    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[],plans:j.plans||[],materials:j.materials||[],stock_moves:j.stock_moves||[],tasks:j.tasks||[],groups:j.groups||null,notes:j.notes||[]};
+    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[],bank:j.bank||[],plans:j.plans||[],materials:j.materials||[],stock_moves:j.stock_moves||[],tasks:j.tasks||[],groups:j.groups||null,notes:j.notes||[]};
     const fresh=D.orders.filter(o=>!seen.has(o.id));
     if(!first&&fresh.length){const web=fresh.filter(o=>o.origin==='web');if(web.length)alertNew(web)}
     fresh.forEach(o=>{o._new=!first;seen.add(o.id)});first=false;
@@ -244,10 +249,46 @@ function rOverview(c,v){
     <div class="tl"><span class="cap">Chi phí</span><b title="${vnd(v.cost)}">${tr(v.cost)}</b><span class="xs">${v.budget?pct(v.cost/v.budget)+' ngân sách '+tr(v.budget):'Chưa đặt ngân sách'}</span></div>
     <div class="tl tl--do"><span class="cap">Lãi tạm tính</span><b title="${vnd(v.profit)}">${tr(v.profit)}</b><span class="xs">thực nhận − chi phí · ${c.status==='settled'?'đã quyết toán':'chưa quyết toán'}</span></div>
   </div>
+  ${tkCard(c,v)}
   <div class="g2">
     <div class="col">${planCard(v)}${CD.costMini(c)}${diffCard(v)}</div>
     <div class="col">${setsCard(v)}${budgetCard(v)}${chanCard(v)}</div>
   </div>`;
+}
+/* Tiền còn lại / tổng của chiến dịch và số dư ngân hàng TK KINH DOANH LÀNH (Tổng quan, Chi phí). */
+function tkCard(c,v){
+  if(!c||c.status==='settled')return '';
+  const bar=(r,col)=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,Math.round(r*100)))}%;background:${col}"></i></span>`;
+  const unpaid=sum(v.ex.filter(e=>!e.paid),e=>e.amount);
+  if(!linked(c)||c.sn_capital==null){
+    if(!v.budget)return '';
+    const left=v.budget-v.cost;
+    return `<section class="cd tk"><div class="hd"><div><h3>Tiền còn lại</h3><p class="s">Theo ngân sách · chiến dịch chưa nối Sơn Nga Family nên chưa có vốn và số dư ngân hàng</p></div></div>
+    <div class="tk__c"><span class="cap">Còn lại / ngân sách</span><div class="tk__n"><b class="${left<0?'neg':''}">${vnd(left)}</b><span>/ ${vnd(v.budget)}</span></div>${bar(left/v.budget,left<v.budget*.1?'var(--kim)':'var(--la)')}
+      <span class="xs">Đã chi ${vnd(v.cost)} (${pct(v.cost/v.budget)})${unpaid?' · chờ trả '+vnd(unpaid):''}</span></div></section>`;
+  }
+  const tot=c.sn_capital,out=kdOut(c),paid=sum(v.ex.filter(e=>e.paid),e=>e.amount),ship=out-paid,left=tot-out,after=left-unpaid;
+  const b=bankTk(),cs=tkCamps(),many=cs.length>1,book=tkBook(),d=b?b.balance-book:null,ok=d!=null&&Math.abs(d)<1000;
+  const late=b?v.ex.filter(e=>e.paid&&Date.parse(e.updated_at||e.created_at||'')>Date.parse(b.at)).length:0;
+  const tag=!b?'<span class="tg">Chưa có số ngân hàng</span>':ok?`<span class="tg tg--pos">${P(I.check,14)}Khớp sổ</span>`:`<span class="tg tg--warn">Lệch ${d>0?'+':'−'}${vnd(Math.abs(d))}</span>`;
+  const why=!b?'Số dư sang từ Sơn Nga Family khi tài khoản có giao dịch mới, hoặc ở lần đồng bộ tới.'
+    :ok?`Ngân hàng khớp với sổ${many?' cả tài khoản':''}.`
+    :d<0?`Ngân hàng ít hơn sổ ${vnd(-d)}. Thường do có khoản đã chi từ tài khoản này chưa ghi ở Chi phí, hoặc phí ship trả từ tài khoản chưa ghi vào đơn.`
+    :`Ngân hàng nhiều hơn sổ ${vnd(d)}. Thường do khoản ghi Đã trả nhưng chưa chuyển tiền, vốn Sơn Nga vừa chuyển chưa đồng bộ sang, hoặc khách chuyển nhầm vào tài khoản này.`;
+  return `<section class="cd tk"><div class="hd"><div><h3>Tiền còn lại</h3><p class="s">TK KINH DOANH LÀNH · vốn đã cấp trừ tiền đã chi từ tài khoản</p></div>${tag}</div>
+  <div class="tk__g">
+    <div class="tk__c"><span class="cap">Còn lại theo sổ / tổng vốn</span>
+      <div class="tk__n"><b class="${left<0?'neg':''}">${vnd(left)}</b><span>/ ${vnd(tot)}</span></div>
+      ${bar(tot?left/tot:0,left<Math.max(1000000,tot*.1)?'var(--kim)':'var(--la)')}
+      <span class="xs">Đã trả từ tài khoản ${vnd(out)} (${pct(tot?out/tot:null)})${ship>0?` · gồm phí ship ${vnd(ship)}`:''}</span>
+      ${unpaid?`<span class="xs ${after<0?'neg':'warn'}">Chờ trả ${vnd(unpaid)} · ${after<0?'thiếu '+vnd(-after)+', cần xin thêm vốn':'trả hết còn '+vnd(after)}</span>`:''}</div>
+    <div class="tk__c tk__nh${b?ok?' is-ok':' is-lech':''}"><span class="cap">${b?'<i class="live" aria-hidden="true"></i>':''}Số dư ngân hàng</span>
+      <div class="tk__n"><b>${b?vnd(b.balance):'—'}</b></div>
+      <span class="xs">${b?`Từ Sơn Nga Family (SePay) · giao dịch lúc ${ft(b.at)}`:'Chưa nhận số dư từ Sơn Nga Family'}</span>
+      <p class="tk__v">${why}${b&&!ok&&late?` Có ${late} khoản chi ghi sau giờ giao dịch này.`:''}</p></div>
+  </div>
+  ${many?`<p class="xs">Tài khoản dùng chung cho ${cs.length} chiến dịch đang chạy nên so cả tài khoản: sổ cả tài khoản ${vnd(book)}, riêng chiến dịch này ${vnd(left)}.</p>`:''}
+  </section>`;
 }
 const ptRow=(l,sub,a,b,d,cls)=>`<div${cls?` class="${cls}"`:''}><span>${l}${sub?`<small>${sub}</small>`:''}</span><span>${a}</span><span>${b}</span><span class="${d==null?'':dcls(d)}">${d==null?'':dv(d)}</span></div>`;
 const ptHead=l=>`<div class="pt__h"><span>${l}</span><span>Kế hoạch</span><span>Thực tế</span><span>Chênh</span></div>`;
@@ -359,6 +400,7 @@ function rExpenses(c,v){
     ${live?`<button type="button" class="b b--do" data-act="new-exp">${P(I.plus,16)}Ghi chi</button>`:''}</div>
     ${v.cats.length?`<div class="k4">${v.cats.map(x=>`<div class="tl"><span class="cap">${x.l}</span><b>${tr(x.used)}</b><span class="bar"><i style="width:${x.plan?Math.min(100,Math.round(x.used/x.plan*100)):x.used?100:0}%;background:${x.plan&&x.used>x.plan?'var(--do)':'var(--kim)'}"></i></span><span class="xs">${x.plan?'ngân sách '+tr(x.plan):'chưa đặt ngân sách'}</span></div>`).join('')}</div>`:''}
   </section>
+  ${tkCard(c,v)}
   <section class="cd"><div class="hd"><h3>Sổ chi</h3><span class="xs">${v.ex.length} dòng · mới nhất trước</span></div>
   ${v.ex.length?`<div class="lst">${v.ex.map(e=>{const m=ymd(e.spent_on);return `<button type="button" class="lr" data-exp="${e.id}"><span class="dt"><b>${m?m[3]:'—'}</b><small>Th${m?+m[2]:''}</small></span><span class="grow"><b class="ell" style="display:block;font-size:14px">${esc(e.name)}</b><span class="xs">${CN[e.cat]}${e.units?' · '+e.units+' cái':''}${e.vendor?' · '+esc(e.vendor):''}${D.stock_moves.some(m=>m.expense_id===e.id)?' · từ Hàng và kho':''}</span></span><span style="text-align:right"><b class="num" style="display:block">${vnd(e.amount)}</b>${e.paid?'':'<span class="tg tg--warn">Chưa trả</span>'}</span></button>`}).join('')}</div>`:'<p class="empty">Chưa có khoản chi. Nhập hàng, bao bì, quảng cáo… ghi ở đây.</p>'}
   </section>`;

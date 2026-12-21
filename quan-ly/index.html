@@ -244,6 +244,19 @@ select.in{appearance:auto}
 .box--be{background:var(--kem2);border-color:transparent;gap:6px}
 .box--la{background:#F1F8F3;border-color:#BFE0CB;gap:4px}
 .kvr{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}.kvr span{color:var(--nhat)}
+.tk__g{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:760px){.tk__g{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.tk__c{display:flex;flex-direction:column;gap:7px;padding:14px 16px;border-radius:18px;background:#fff;border:1.5px solid #EADFCB;min-width:0}
+.tk__n{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font-variant-numeric:tabular-nums}
+.tk__n b{font-size:22px;font-weight:800;line-height:1.15;color:var(--muc)}.tk__n span{font-size:14px;color:var(--nhat);font-weight:600}
+@media (min-width:760px){.tk__n b{font-size:25px}}
+.tk__nh.is-ok{background:#F1F8F3;border-color:#BFE0CB}.tk__nh.is-lech{background:var(--kim-n);border-color:#EBCF8F}
+.tk__v{margin:0;font-size:13.5px;line-height:1.5;color:var(--muc2)}.tk__nh.is-lech .tk__v{color:var(--kim-d)}
+.tk .cap{display:inline-flex;align-items:center;gap:7px}
+.live{position:relative;width:8px;height:8px;border-radius:50%;background:var(--do);flex:none}
+.live::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--do);animation:live 1.8s ease-out infinite}
+@keyframes live{from{transform:scale(1);opacity:.55}to{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.live::after{animation:none;opacity:0}}
 .kvr--do{padding-top:6px;border-top:1px dashed var(--vien2)}.kvr--do span,.kvr--do b{color:var(--do-d)}
 .ck{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border-radius:14px;border:1.5px solid var(--vien);background:#fff;font-size:14px}
 .ck input{width:20px;height:20px;accent-color:var(--do);flex:0 0 auto}
