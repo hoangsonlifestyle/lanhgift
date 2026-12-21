@@ -67,7 +67,7 @@ const I={gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h
   check:'<path d="M5 12l5 5 9-10"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
 
 const DEMO=new URLSearchParams(location.search).has('demo');
-let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[],plans:[],materials:[],stock_moves:[],tasks:[],groups:[]};
+let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[],plans:[],materials:[],stock_moves:[],tasks:[],groups:[],notes:[]};
 const S={tab:'tong-quan',camp:null,f:'can',q:'',src:'all',sub:'theo-doi',pl:null};
 let seen=new Set(),first=true,timer=0,audio=null,DB=null;
 
@@ -99,7 +99,7 @@ async function save(action,id,data){
 async function load(){
   try{
     const j=await api('GET');
-    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[],plans:j.plans||[],materials:j.materials||[],stock_moves:j.stock_moves||[],tasks:j.tasks||[],groups:j.groups||null};
+    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[],plans:j.plans||[],materials:j.materials||[],stock_moves:j.stock_moves||[],tasks:j.tasks||[],groups:j.groups||null,notes:j.notes||[]};
     const fresh=D.orders.filter(o=>!seen.has(o.id));
     if(!first&&fresh.length){const web=fresh.filter(o=>o.origin==='web');if(web.length)alertNew(web)}
     fresh.forEach(o=>{o._new=!first;seen.add(o.id)});first=false;

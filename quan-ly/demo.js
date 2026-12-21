@@ -102,10 +102,11 @@ function create(T){
   let sid=0;const stock_moves=[];materials.filter(m=>m.track).forEach(m=>stock_moves.push({id:++sid,campaign_id:2,material_id:m.id,kind:'nhap',qty:m.bom['sum-vay']?110:60,on_date:day(-9),note:'Đợt 1 (minh hoạ)',created_at:at(9,9)}));
   stock_moves.unshift({id:++sid,campaign_id:2,material_id:2,kind:'hao',qty:3,on_date:day(-5),note:'Vỡ hũ (minh hoạ)',created_at:at(5,9)});
   materials.push({id:++mid,campaign_id:2,name:'Dây kraft (minh hoạ)',kind:'baobi',price:200000,price_state:'tam',bom:{'sum-vay':1/32,'doan-vien':1/32},track:true,sort:mid*10,active:true,unit:'cuộn',bom_mode:'cover',group_id:3,opening:1});
-  let tid=0;const tkk=(name,n,area,done,auto)=>({id:++tid,campaign_id:2,name,due:day(n),area,auto:!!auto,status:done===1?'done':done===2?'doing':'todo',pos:null,note:null,done_at:done===1?at(-n,9):null,created_at:at(20,9)});
+  let tid=0;const WHO=['Lan (minh hoạ)','Minh (minh hoạ)',null];const tkk=(name,n,area,done,auto)=>({id:++tid,campaign_id:2,name,due:day(n),area,auto:!!auto,status:done===1?'done':done===2?'doing':'todo',pos:null,note:null,assignee:WHO[tid%3],done_at:done===1?at(-n,9):null,created_at:at(20,9)});
   const tasks=[tkk('Chốt nhà cung cấp mứt',-18,'Hàng',1),tkk('Chụp ảnh hai set mẫu',-12,'Nội dung',1),tkk('Nhận hàng đợt 1',-9,'Hàng',1),tkk('Gọi lại khách cũ',-1,'Trực tiếp'),tkk('Email nhắc ưu đãi',1,'Email',2),tkk('Quay 3 video TikTok',3,'TikTok',2),tkk('Quyết mua đợt 2',6,'Hàng',0,1),tkk('Chốt đơn đi tỉnh',21,'Hàng',0,1),tkk('Tắt quảng cáo',26,'Facebook')];
   orders.forEach(o=>o.packed_at=null);
-  return {campaigns,sources:clone(SRC),orders,expenses,capital_requests,sync_items,sync_runs,plans,materials,stock_moves,tasks,groups,seq:{o:id,e:eid,c:2,r:2,m:mid,s:sid,t:tid,p:1,g:3},first:true};
+  const notes=[{id:1,campaign_id:2,on_date:day(2),text:'Nhắc khách cũ chốt đơn (minh hoạ)',created_at:at(5,9)},{id:2,campaign_id:2,on_date:day(9),text:'Kiểm lại hàng đợt 2 trước khi nhận (minh hoạ)',created_at:at(5,9)}];
+  return {campaigns,sources:clone(SRC),orders,expenses,capital_requests,sync_items,sync_runs,plans,materials,stock_moves,tasks,groups,notes,seq:{o:id,e:eid,c:2,r:2,m:mid,s:sid,t:tid,p:1,g:3,n:2},first:true};
 }
 const shipBy=o=>{const k=o.ship_cost||0;if(k<=0)return 'none';if(o.status==='hoan-hang')return 'tk-kd';const b=o.ship_paid_by||(o.pay_method==='cod'?'tru-cod':'tk-kd');return b==='tru-cod'&&(o.got_amount||0)>=k?'tru-cod':'tk-kd'};
 const kdOut=(db,c,skip)=>db.expenses.filter(e=>e.campaign_id===c.id&&e.paid&&e.id!==skip).reduce((t,e)=>t+e.amount,0)
@@ -184,7 +185,7 @@ function saveCampaign(db,id,d){
   return clone(c);
 }
 function handle(db,method,body){
-  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,plans:db.plans,materials:db.materials,stock_moves:db.stock_moves,tasks:db.tasks,groups:db.groups,at:new Date().toISOString()});
+  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,plans:db.plans,materials:db.materials,stock_moves:db.stock_moves,tasks:db.tasks,groups:db.groups,notes:db.notes||[],at:new Date().toISOString()});
   const b=body||{},id=b.id==null?null:+b.id;
   if(b.action==='order')return {row:saveOrder(db,id,b.data||{})};
   if(b.action==='expense')return {row:saveExpense(db,id,b.data||{})};
@@ -236,8 +237,10 @@ function cdSave(db,a,id,d){
     const e=saveExpense(db,null,{campaign_id:v.campaign_id,spent_on:v.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,v.qty),amount:v.amount,vendor:d.vendor,paid:d.paid!==false});v.expense_id=e.id;return {stock:[v],expenses:[e],materials:[m]}}
   if(a==='group'){let g=id==null?{id:++db.seq.g,campaign_id:+d.campaign_id,sort:db.seq.g*10}:db.groups.find(x=>x.id===id);if(!g)err('not_found');const n=String(d.name||'').trim();if(n.length<2)err('invalid_name');g.name=n;if(id==null)db.groups.push(g);return {group:g}}
   if(a==='group-delete'){db.groups=db.groups.filter(x=>x.id!==id);const M=db.materials.filter(m=>m.group_id===id);M.forEach(m=>m.group_id=null);return {group_deleted:id,materials:M}}
-  if(a==='task'){let t=id==null?{id:++db.seq.t,campaign_id:+d.campaign_id,auto:false,status:'todo',pos:null,note:null,done_at:null,created_at:new Date().toISOString()}:db.tasks.find(x=>x.id===id);if(!t)err('not_found');['name','due','area','note','pos'].forEach(k=>{if(k in d)t[k]=d[k]||null});if(d.status)t.status=d.status;t.done_at=t.status==='done'?t.done_at||new Date().toISOString():null;if(id==null)db.tasks.push(t);return {task:t}}
+  if(a==='task'){let t=id==null?{id:++db.seq.t,campaign_id:+d.campaign_id,auto:false,status:'todo',pos:null,note:null,done_at:null,created_at:new Date().toISOString()}:db.tasks.find(x=>x.id===id);if(!t)err('not_found');['name','due','area','note','pos','assignee'].forEach(k=>{if(k in d)t[k]=d[k]||null});if(d.status)t.status=d.status;t.done_at=t.status==='done'?t.done_at||new Date().toISOString():null;if(id==null)db.tasks.push(t);return {task:t}}
   if(a==='task-delete'){db.tasks=db.tasks.filter(x=>x.id!==id);return {task_deleted:id}}
+  if(a==='note'){if(!db.notes)db.notes=[];if(!db.seq.n)db.seq.n=0;let n=id==null?{id:++db.seq.n,campaign_id:+d.campaign_id,created_at:new Date().toISOString()}:db.notes.find(x=>x.id===id);if(!n)err('not_found');if('on_date' in d)n.on_date=d.on_date;if('text' in d)n.text=String(d.text||'').trim().slice(0,300);if(!n.on_date)err('invalid_date');if(!n.text)err('invalid_name');if(id==null)db.notes.push(n);return {note:n}}
+  if(a==='note-delete'){db.notes=(db.notes||[]).filter(x=>x.id!==id);return {note_deleted:id}}
   if(a==='pack'){const o=db.orders.find(x=>x.id===id);if(!o)err('not_found');o.packed_at=d.on?new Date().toISOString():null;return {order:o}}
   if(a==='ad-channel'){const e=db.expenses.find(x=>x.id===id);if(!e)err('not_found');e.ad_channel=d.channel||null;return {expense:e}}
   return null;
