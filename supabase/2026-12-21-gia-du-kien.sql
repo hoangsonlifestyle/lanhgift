@@ -1,5 +1,5 @@
 -- 2026-12-21 · Hàng và kho bản vẽ 21/12/2026: ghi lần mua không còn ghi đè giá dự kiến của món.
--- CHƯA ÁP DỤNG: chờ Sơn duyệt. Áp dụng xong thì sửa dòng này.
+-- Đã áp dụng 21/12/2026 10:0x (Sơn duyệt), tên migration kho_gia_du_kien_2026_12_21. Kèm 1 dòng sửa dữ liệu có ghi audit.
 -- Chỉ bỏ 3 chỗ trong bo3_save (buy, buy-edit, buy-link) đặt materials.price = tiền ÷ số lượng. Còn lại giữ nguyên.
 -- Giá mua gần nhất tính từ các lần mua (stock_moves.amount / qty); materials.price chỉ là giá dự kiến cho phần chưa mua.
 CREATE OR REPLACE FUNCTION public.bo3_save(p_key text, p_action text, p_id bigint, p_data jsonb)
