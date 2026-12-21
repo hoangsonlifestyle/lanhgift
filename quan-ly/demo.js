@@ -224,12 +224,12 @@ function cdSave(db,a,id,d){
       L.forEach(x=>{const m=db.materials.find(y=>y.id===+x.material_id&&y.campaign_id===+d.campaign_id);if(!m)err('not_found');const q=qn(x.qty),amt=x.amount==null||x.amount===''?null:num(x.amount,2e9);
         let eid=link?link.id:null;if(mode==='new'){if(!amt)err('invalid_amount');const e=saveExpense(db,null,{campaign_id:+d.campaign_id,spent_on:d.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,q),amount:amt,vendor:d.vendor,paid:d.paid!==false,note:d.note});eid=e.id;E.push(e)}
         const v={id:++db.seq.s,campaign_id:+d.campaign_id,material_id:m.id,kind:'nhap',qty:q,on_date:d.on_date,note:d.note||null,amount:amt,expense_id:mode==='none'?null:eid,created_at:new Date().toISOString()};
-        db.stock_moves.unshift(v);A.push(v);if(amt)Object.assign(m,{price:Math.round(amt/q),price_state:'chot'});M.push(m)});
+        db.stock_moves.unshift(v);A.push(v);M.push(m)});
       return {stock:A,materials:M,expenses:E}}
     catch(e){db.expenses=back.e;db.stock_moves=back.s;db.materials=back.m;db.seq=back.seq;throw e}}
   if(a==='buy-edit'){const v=db.stock_moves.find(x=>x.id===id&&x.kind==='nhap');if(!v)err('not_found');const m=db.materials.find(y=>y.id===v.material_id);
     if('qty' in d)v.qty=qn(d.qty);if('amount' in d)v.amount=d.amount==null?null:num(d.amount,2e9);['on_date','note'].forEach(k=>{if(k in d)v[k]=d[k]||(k==='note'?null:v[k])});
-    if(v.amount)Object.assign(m,{price:Math.round(v.amount/v.qty),price_state:'chot'});const E=[];
+    const E=[];
     if(v.expense_id&&db.stock_moves.filter(x=>x.expense_id===v.expense_id).length===1){if(!v.amount)err('invalid_amount');const e0=db.expenses.find(e=>e.id===v.expense_id);E.push(saveExpense(db,v.expense_id,{amount:v.amount,spent_on:v.on_date,name:/^Mua /.test(e0.name)?nm(m,v.qty):e0.name}))}
     return {stock:[v],materials:[m],expenses:E}}
   if(a==='buy-link'){const v=db.stock_moves.find(x=>x.id===id&&x.kind==='nhap');if(!v||v.expense_id)err('bad_input');const m=db.materials.find(y=>y.id===v.material_id);if('amount' in d)v.amount=num(d.amount,2e9);if(!v.amount)err('invalid_amount');

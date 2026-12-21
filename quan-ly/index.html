@@ -401,6 +401,29 @@ button,a,label{touch-action:manipulation}
 .tb--k .pl{width:40px;min-height:40px;padding:0;justify-content:center}.tb--k .u{display:none}.tb--k .vs{display:none}
 .hd--kho{flex-wrap:wrap;gap:10px}.hd--kho h3{margin-right:auto}.seg--kv{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:220px}
 .bl{display:grid;gap:8px;padding:10px 12px;border:1.5px solid var(--vien);border-radius:14px;background:var(--giay)}
+/* Hàng và kho bản vẽ 21/12/2026: mỗi nhóm một thẻ, bảng Mua hàng; điện thoại hiện thẻ từng món; hồ sơ món; thêm món 3 bước */
+.tg--xanh{background:var(--xanh-n);color:var(--xanh)}
+.acts--kho{align-items:center}.acts--kho .seg--kv{min-width:220px}
+.hd--g{align-items:center;gap:6px 12px}.hd--g h3{margin:0}.hd--g .xs{flex:1 1 220px}
+.tb--m{font-size:14px}.tb--m th{white-space:normal;vertical-align:bottom;line-height:1.25}.tb--m td{vertical-align:top}
+.tb--m td:first-child{min-width:190px;width:30%}.tb--m td:first-child .tg{margin-top:5px}.tb--m td:last-child{width:52px}
+.tb--m .mu{color:var(--nhat)}.tb--m .pl{width:40px;min-height:40px;padding:0;justify-content:center}.tb--m .vs{display:none}
+.tb--m tfoot td{background:var(--kem2);font-weight:800;border-bottom:0}
+.kcards{display:none}
+.kc{border:1px solid var(--vien);border-radius:18px;background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.kc__h{display:flex;align-items:flex-start;gap:10px}.kc__h .grow{min-width:0;display:flex;flex-direction:column;gap:2px}.kc__h small{font-size:12.5px;color:var(--nhat)}.kc__h .lk{font-size:15px}
+.kc__g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;color:var(--nhat)}.kc__g b{display:block;font-size:14px;color:var(--muc);overflow-wrap:anywhere}
+@media (max-width:759px){.kgt{display:none}.kcards{display:flex;flex-direction:column;gap:10px}.acts--kho .seg--kv{width:100%;margin-left:0!important;order:-1}}
+.ist4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media (max-width:480px){.ist4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ist{background:var(--kem2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.ist span{font-size:12px;font-weight:700;color:var(--nhat)}.ist b{font-size:18px}.ist small{font-size:12px;color:var(--nhat)}
+.icost{border:1.5px solid var(--do);background:var(--do-nn);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.icost__h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.icost__h b:last-child{font-size:24px;color:var(--do-d);text-align:right}
+.ipr{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:9px 0;border-bottom:1px solid rgba(43,26,18,.07)}.ipr:last-child{border-bottom:0}.ipr>span{min-width:0}.ipr>b{white-space:nowrap;flex:none}.ipr small{display:block;font-size:12.5px;color:var(--muc2);font-weight:400}.two--ft{grid-template-columns:repeat(2,minmax(0,1fr))}.two--ft>.b{min-width:0;padding:0 10px;white-space:normal;text-align:center;line-height:1.25}
+.kstp{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin:6px 0 0;color:var(--muc)}.kstp i{font-style:normal;width:24px;height:24px;border-radius:99px;background:var(--do);color:#FFFDF8;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.opt3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opt{text-align:left;min-height:84px;border-radius:14px;padding:10px 12px;border:1.5px solid var(--vien2);background:#fff;display:flex;flex-direction:column;gap:3px;font:inherit;color:var(--muc);cursor:pointer}
+.opt[aria-pressed="true"]{border:2px solid var(--do);background:var(--do-nn)}.opt b{font-size:14px}.opt span{font-size:12.5px;color:var(--muc2);line-height:1.35}
+@media (max-width:480px){.opt3,.two--st{grid-template-columns:1fr}.opt{min-height:0}}
 @media (max-width:759px){.tb--k .u{display:inline;font-size:12px;color:var(--nhat);font-weight:700}
   .tb--k .vf,.tb--k .rn{display:none}.tb--k .vs{display:inline}.tb--k td,.tb--k th{padding-left:6px;padding-right:6px}
   .tb--mua th:nth-child(3),.tb--mua td:nth-child(3),.tb--mua th:nth-child(2),.tb--mua td:nth-child(2),.tb--mua th:nth-child(4),.tb--mua td:nth-child(4),.tb--mua th:nth-child(5),.tb--mua td:nth-child(5),.tb--mua th:nth-child(7),.tb--mua td:nth-child(7),.tb--mua th:nth-child(8),.tb--mua td:nth-child(8){display:none}
