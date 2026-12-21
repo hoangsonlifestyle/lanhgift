@@ -1,5 +1,5 @@
 -- 2026-12-21 · Đặt cọc khi mua hàng, phát sinh khi nhận (ship, bốc xếp).
--- CHƯA ÁP DỤNG: chờ Sơn duyệt. Tên migration: dat_coc_2026_12_21.
+-- Đã áp dụng 21/12/2026 (Sơn viết "Duyệt production" 14:18), tên migration dat_coc_2026_12_21. bo3_save trên production khớp bản này (md5 9c10091f…).
 -- status 'dat': đã đặt cọc, hàng chưa về (chưa vào kho). amount = tổng tiền hàng (có thể chưa biết), deposit = tiền cọc.
 -- Khi nhận: status 'nhan', amount = cọc + phần trả thêm, extra = phát sinh. Khoản chi lúc nhận = amount − deposit + extra.
 alter table public.stock_moves add column if not exists status text not null default 'nhan' check (status in ('nhan', 'dat'));
