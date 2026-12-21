@@ -212,29 +212,45 @@ function cdSave(db,a,id,d){
   if(a==='opening'){return {materials:d.list.map(x=>Object.assign(db.materials.find(m=>m.id===x.id),{opening:Math.round((+String(x.opening).replace(',','.')||0)*100)/100}))}}
   if(a==='material-prices'){return {materials:d.list.map(x=>Object.assign(db.materials.find(m=>m.id===x.id),{price:num(x.price,1e7),price_state:x.price_state}))}}
   if(a==='stock'){const A=d.list.map(x=>({id:++db.seq.s,campaign_id:+d.campaign_id,material_id:x.material_id,kind:x.kind,qty:x.qty,on_date:d.on_date,note:d.note||null,created_at:new Date().toISOString()}));db.stock_moves.unshift(...A);d.list.forEach(x=>{if(x.kind==='nhap'&&x.price!=null)Object.assign(db.materials.find(m=>m.id===x.material_id),{price:x.price,price_state:'chot'})});return {stock:A,materials:db.materials.filter(m=>d.list.some(x=>x.material_id===m.id))}}
-  if(a==='stock-delete'){const v=db.stock_moves.find(x=>x.id===id);if(!v)err('not_found');db.stock_moves=db.stock_moves.filter(x=>x.id!==id);
-    if(v.expense_id&&d.with_expense&&!db.stock_moves.some(x=>x.expense_id===v.expense_id)){db.expenses=db.expenses.filter(e=>e.id!==v.expense_id);return {stock_deleted:id,expense_deleted:v.expense_id}}
-    return {stock_deleted:id}}
-  // Mua hàng: giống bo3_save 'buy', 'buy-edit', 'buy-link'
-  const nm=(m,q)=>('Mua '+m.name+' · '+String(Math.round(q*100)/100).replace('.',',')+' '+(m.unit||'cái')).slice(0,120);
+  if(a==='stock-delete'){const v=db.stock_moves.find(x=>x.id===id);if(!v)err('not_found');db.stock_moves=db.stock_moves.filter(x=>x.id!==id);const D2=[];
+    const used=eid=>db.stock_moves.some(x=>x.expense_id===eid||x.deposit_expense_id===eid);
+    if(d.with_expense){[v.expense_id,v.deposit_expense_id].forEach(eid=>{if(eid&&!used(eid)){db.expenses=db.expenses.filter(e=>e.id!==eid);D2.push(eid)}})}
+    return D2.length?{stock_deleted:id,expense_deleted:D2[0],expenses_deleted:D2}:{stock_deleted:id}}
+  // Mua hàng: giống bo3_save 'buy', 'buy-edit', 'buy-link', 'receive' (có đặt cọc, phát sinh)
+  const nm=(m,q,pre)=>((pre||'Mua ')+m.name+' · '+String(Math.round(q*100)/100).replace('.',',')+' '+(m.unit||'cái')).slice(0,120);
   const qn=v=>{const n=Number(String(v==null?'':v).replace(',','.'));if(!isFinite(n)||n<=0||n>1e5)err('invalid_items');return Math.round(n*100)/100};
-  if(a==='buy'){const mode=d.expense||'new',L=d.list||[];if(!L.length||L.length>30)err('invalid_items');
+  const mn=(v,max)=>v==null||v===''?null:num(v,max);
+  const rest=v=>v.amount==null?null:v.amount-(v.deposit||0)+(v.extra||0);
+  if(a==='buy'){const mode=d.expense||'new',L=d.list||[],st=d.status==='dat'?'dat':'nhan';if(!L.length||L.length>30)err('invalid_items');if(st==='dat'&&mode==='link')err('bad_input');
     let link=null;if(mode==='link'){link=db.expenses.find(e=>e.id===+d.expense_id&&e.campaign_id===+d.campaign_id);if(!link)err('not_found')}
     const back=clone({e:db.expenses,s:db.stock_moves,m:db.materials,seq:db.seq});
     try{const A=[],E=link?[link]:[],M=[];
-      L.forEach(x=>{const m=db.materials.find(y=>y.id===+x.material_id&&y.campaign_id===+d.campaign_id);if(!m)err('not_found');const q=qn(x.qty),amt=x.amount==null||x.amount===''?null:num(x.amount,2e9);
-        let eid=link?link.id:null;if(mode==='new'){if(!amt)err('invalid_amount');const e=saveExpense(db,null,{campaign_id:+d.campaign_id,spent_on:d.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,q),amount:amt,vendor:d.vendor,paid:d.paid!==false,note:d.note});eid=e.id;E.push(e)}
-        const v={id:++db.seq.s,campaign_id:+d.campaign_id,material_id:m.id,kind:'nhap',qty:q,on_date:d.on_date,note:d.note||null,amount:amt,expense_id:mode==='none'?null:eid,created_at:new Date().toISOString()};
+      L.forEach(x=>{const m=db.materials.find(y=>y.id===+x.material_id&&y.campaign_id===+d.campaign_id);if(!m)err('not_found');const q=qn(x.qty),amt=mn(x.amount,2e9),xt=st==='nhan'?mn(x.extra,1e8):null,dep=st==='dat'?mn(x.deposit,2e9):null;
+        let eid=link?link.id:null;
+        if(st==='dat'){if(amt!=null&&dep!=null&&dep>amt)err('invalid_amount');if(mode==='new'){if(!dep)err('invalid_amount');const e=saveExpense(db,null,{campaign_id:+d.campaign_id,spent_on:d.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,q,'Cọc mua '),amount:dep,vendor:d.vendor,paid:d.paid!==false,note:d.note});eid=e.id;E.push(e)}}
+        else if(mode==='new'){if(!amt)err('invalid_amount');const e=saveExpense(db,null,{campaign_id:+d.campaign_id,spent_on:d.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,q),amount:amt+(xt||0),vendor:d.vendor,paid:d.paid!==false,note:d.note});eid=e.id;E.push(e)}
+        const v={id:++db.seq.s,campaign_id:+d.campaign_id,material_id:m.id,kind:'nhap',qty:q,on_date:d.on_date,note:d.note||null,amount:amt,status:st,deposit:dep,extra:xt,
+          expense_id:st==='nhan'&&mode!=='none'?eid:null,deposit_expense_id:st==='dat'&&mode==='new'?eid:null,created_at:new Date().toISOString()};
         db.stock_moves.unshift(v);A.push(v);M.push(m)});
       return {stock:A,materials:M,expenses:E}}
     catch(e){db.expenses=back.e;db.stock_moves=back.s;db.materials=back.m;db.seq=back.seq;throw e}}
+  if(a==='receive'){const v=db.stock_moves.find(x=>x.id===id&&x.kind==='nhap'&&x.status==='dat');if(!v)err('not_found');const m=db.materials.find(y=>y.id===v.material_id);
+    if('qty' in d)v.qty=qn(d.qty);const r=mn(d.rest,2e9);if(r==null)err('invalid_amount');const xt=mn(d.extra,1e8);if(d.on_date)v.on_date=d.on_date;const mode=d.expense||'new';if(!['new','none'].includes(mode))err('bad_input');
+    const E=[];let eid=null;if(mode==='new'&&r+(xt||0)>=1){const e=saveExpense(db,null,{campaign_id:v.campaign_id,spent_on:v.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,v.qty),amount:r+(xt||0),vendor:d.vendor,paid:d.paid!==false,note:d.note});eid=e.id;E.push(e)}
+    Object.assign(v,{status:'nhan',amount:(v.deposit||0)+r,extra:xt,expense_id:eid});return {stock:[v],materials:[m],expenses:E}}
   if(a==='buy-edit'){const v=db.stock_moves.find(x=>x.id===id&&x.kind==='nhap');if(!v)err('not_found');const m=db.materials.find(y=>y.id===v.material_id);
-    if('qty' in d)v.qty=qn(d.qty);if('amount' in d)v.amount=d.amount==null?null:num(d.amount,2e9);['on_date','note'].forEach(k=>{if(k in d)v[k]=d[k]||(k==='note'?null:v[k])});
+    if('qty' in d)v.qty=qn(d.qty);if('amount' in d)v.amount=mn(d.amount,2e9);if('extra' in d)v.extra=mn(d.extra,1e8);if('deposit' in d)v.deposit=mn(d.deposit,2e9);
+    if(v.deposit!=null&&v.amount!=null&&v.deposit>v.amount)err('invalid_amount');['on_date','note'].forEach(k=>{if(k in d)v[k]=d[k]||(k==='note'?null:v[k])});
     const E=[];
-    if(v.expense_id&&db.stock_moves.filter(x=>x.expense_id===v.expense_id).length===1){if(!v.amount)err('invalid_amount');const e0=db.expenses.find(e=>e.id===v.expense_id);E.push(saveExpense(db,v.expense_id,{amount:v.amount,spent_on:v.on_date,name:/^Mua /.test(e0.name)?nm(m,v.qty):e0.name}))}
+    if(v.expense_id&&db.stock_moves.filter(x=>x.expense_id===v.expense_id).length===1){const rs=rest(v);if(v.amount==null||rs<1)err('invalid_amount');const e0=db.expenses.find(e=>e.id===v.expense_id);E.push(saveExpense(db,v.expense_id,{amount:rs,spent_on:v.on_date,name:/^Mua /.test(e0.name)?nm(m,v.qty):e0.name}))}
+    if(v.deposit_expense_id&&('deposit' in d||(v.status==='dat'&&('on_date' in d||'qty' in d)))){if(!(v.deposit>=1))err('invalid_amount');const e0=db.expenses.find(e=>e.id===v.deposit_expense_id);
+      E.push(saveExpense(db,v.deposit_expense_id,v.status==='dat'?{amount:v.deposit,spent_on:v.on_date,name:/^Cọc mua /.test(e0.name)?nm(m,v.qty,'Cọc mua '):e0.name}:{amount:v.deposit}))}
     return {stock:[v],materials:[m],expenses:E}}
-  if(a==='buy-link'){const v=db.stock_moves.find(x=>x.id===id&&x.kind==='nhap');if(!v||v.expense_id)err('bad_input');const m=db.materials.find(y=>y.id===v.material_id);if('amount' in d)v.amount=num(d.amount,2e9);if(!v.amount)err('invalid_amount');
-    const e=saveExpense(db,null,{campaign_id:v.campaign_id,spent_on:v.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,v.qty),amount:v.amount,vendor:d.vendor,paid:d.paid!==false});v.expense_id=e.id;return {stock:[v],expenses:[e],materials:[m]}}
+  if(a==='buy-link'){const v=db.stock_moves.find(x=>x.id===id&&x.kind==='nhap');if(!v)err('bad_input');const m=db.materials.find(y=>y.id===v.material_id);
+    if(v.status==='dat'){if(v.deposit_expense_id)err('bad_input');if('deposit' in d)v.deposit=mn(d.deposit,2e9);if(!(v.deposit>=1)||(v.amount!=null&&v.deposit>v.amount))err('invalid_amount');
+      const e=saveExpense(db,null,{campaign_id:v.campaign_id,spent_on:v.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,v.qty,'Cọc mua '),amount:v.deposit,vendor:d.vendor,paid:d.paid!==false});v.deposit_expense_id=e.id;return {stock:[v],expenses:[e],materials:[m]}}
+    if(v.expense_id)err('bad_input');if('amount' in d)v.amount=num(d.amount,2e9);const rs=rest(v);if(v.amount==null||rs<1)err('invalid_amount');
+    const e=saveExpense(db,null,{campaign_id:v.campaign_id,spent_on:v.on_date,cat:m.kind==='baobi'?'baobi':'nhap',name:nm(m,v.qty),amount:rs,vendor:d.vendor,paid:d.paid!==false});v.expense_id=e.id;return {stock:[v],expenses:[e],materials:[m]}}
   if(a==='group'){let g=id==null?{id:++db.seq.g,campaign_id:+d.campaign_id,sort:db.seq.g*10}:db.groups.find(x=>x.id===id);if(!g)err('not_found');const n=String(d.name||'').trim();if(n.length<2)err('invalid_name');g.name=n;if(id==null)db.groups.push(g);return {group:g}}
   if(a==='group-delete'){db.groups=db.groups.filter(x=>x.id!==id);const M=db.materials.filter(m=>m.group_id===id);M.forEach(m=>m.group_id=null);return {group_deleted:id,materials:M}}
   if(a==='task'){let t=id==null?{id:++db.seq.t,campaign_id:+d.campaign_id,auto:false,status:'todo',pos:null,note:null,done_at:null,created_at:new Date().toISOString()}:db.tasks.find(x=>x.id===id);if(!t)err('not_found');['name','due','area','note','pos','assignee'].forEach(k=>{if(k in d)t[k]=d[k]||null});if(d.status)t.status=d.status;t.done_at=t.status==='done'?t.done_at||new Date().toISOString():null;if(id==null)db.tasks.push(t);return {task:t}}

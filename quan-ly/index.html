@@ -498,6 +498,12 @@ button,a,label{touch-action:manipulation}
 .cal__am:not(.is-1) .cal__amm{display:none}
 .cal__d .cal__c--am{background:#fff;box-shadow:inset 0 0 0 1px var(--do)}.cal__d .cal__c--tet{background:var(--kim-d);box-shadow:none}
 }
+.ksr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ksr__f{position:relative;flex:1 1 320px;max-width:480px;display:block}
+.ksr__f svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muc2);pointer-events:none}
+.ksr__f .in{padding-left:44px;border-radius:99px;background:#fff}
+.kd{color:var(--kim-d);font-weight:700}
+@media (max-width:759px){.ksr__f{max-width:none}}
 @media (prefers-reduced-motion:reduce){.cal__d{transition:none}}
 .kstp{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin:6px 0 0;color:var(--muc)}.kstp i{font-style:normal;width:24px;height:24px;border-radius:99px;background:var(--do);color:#FFFDF8;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .opt3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
