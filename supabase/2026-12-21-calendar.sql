@@ -1,5 +1,5 @@
 -- 2026-12-21 · Calendar: người thực hiện cho từng việc, ghi chú theo ngày hiện trên lịch tháng.
--- CHƯA ÁP DỤNG: chờ Sơn duyệt. Áp dụng xong thì sửa dòng này. Tên migration: lich_thang_2026_12_21.
+-- Đã áp dụng 21/12/2026 khoảng 10:55 (Sơn duyệt production). Tên migration: lich_thang_2026_12_21.
 alter table public.campaign_tasks add column if not exists assignee text check (assignee is null or char_length(assignee) <= 40);
 comment on column public.campaign_tasks.assignee is 'Người thực hiện, gõ tay; trống = chưa giao';
 
