@@ -9,7 +9,7 @@ const KIND=[['mut','Hũ mứt'],['hang','Hàng khác'],['baobi','Bao bì']],KN=O
 const KC={mut:'var(--do)',hang:'var(--kim)',baobi:'var(--la)',ban:'#7A6656'};
 const AREAS=['Hàng','Facebook','Email','TikTok','Trực tiếp','Nội dung','Web','Kế hoạch'];
 const AC={'Hàng':'var(--kim)','Facebook':'var(--xanh)','Email':'var(--la)','TikTok':'var(--muc)','Trực tiếp':'var(--do)','Nội dung':'#8C5A9C','Web':'#2F8F8B','Kế hoạch':'#A8937A'};
-const IC={clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',lines:'<path d="M5 7h14M5 12h14M5 17h9"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flag:'<path d="M5.5 21V4M5.5 4.5h11.5l-2.2 3.7 2.2 3.8H5.5"/>',user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-3.6 3.4-5.6 7-5.6s6.3 2 7 5.6"/>',chl:'<path d="M14.5 6l-6 6 6 6"/>',chr:'<path d="M9.5 6l6 6-6 6"/>'};
+const IC={clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',lines:'<path d="M5 7h14M5 12h14M5 17h9"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flag:'<path d="M5.5 21V4M5.5 4.5h11.5l-2.2 3.7 2.2 3.8H5.5"/>',user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-3.6 3.4-5.6 7-5.6s6.3 2 7 5.6"/>',moon:'<path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z"/>',chl:'<path d="M14.5 6l-6 6 6 6"/>',chr:'<path d="M9.5 6l6 6-6 6"/>'};
 const dn=s=>Math.round(Date.parse(s+'T00:00:00+07:00')/864e5),dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
 const days=(a,b)=>dn(b)-dn(a),k1=n=>Math.round(n/1000)+'k',r1000=n=>Math.round(n/100)*100;
 const name=(c,code)=>((c.sets||[]).find(s=>s.code===code)||{}).name||code,listPrice=(c,code)=>((c.sets||[]).find(s=>s.code===code)||{}).price||0;
@@ -845,6 +845,42 @@ function lossSheet(c){
         if(!list.length)return fieldErr(el,'Set này chưa có món nào theo dõi kho.');
         fieldErr(el,'');await busy(ev.target,async()=>{try{await save('stock',null,{campaign_id:c.id,on_date:el.querySelector('[name=d]').value,note:el.querySelector('[name=note]').value||(k==='bieu'?name(c,s)+' × '+q:''),list});toast('Đã ghi');closeSheet()}catch(e){fieldErr(el,errText(e))}})})}});
 }
+/* Âm lịch Việt Nam (múi giờ +7), theo thuật toán của Hồ Ngọc Đức */
+const AM=(()=>{const PI=Math.PI,dr=PI/180,TZ=7,fl=Math.floor;
+  const jdn=(d,m,y)=>{const a=fl((14-m)/12),yy=y+4800-a,mm=m+12*a-3;let j=d+fl((153*mm+2)/5)+365*yy+fl(yy/4)-fl(yy/100)+fl(yy/400)-32045;if(j<2299161)j=d+fl((153*mm+2)/5)+365*yy+fl(yy/4)-32083;return j};
+  const nm=k=>{const T=k/1236.85,T2=T*T,T3=T2*T;let J=2415020.75933+29.53058868*k+0.0001178*T2-0.000000155*T3;J+=0.00033*Math.sin((166.56+132.87*T-0.009173*T2)*dr);
+    const M=359.2242+29.10535608*k-0.0000333*T2-0.00000347*T3,Mp=306.0253+385.81691806*k+0.0107306*T2+0.00001236*T3,F=21.2964+390.67050646*k-0.0016528*T2-0.00000239*T3;
+    let C=(0.1734-0.000393*T)*Math.sin(M*dr)+0.0021*Math.sin(2*dr*M);C=C-0.4068*Math.sin(Mp*dr)+0.0161*Math.sin(dr*2*Mp);C=C-0.0004*Math.sin(dr*3*Mp);
+    C=C+0.0104*Math.sin(dr*2*F)-0.0051*Math.sin(dr*(M+Mp));C=C-0.0074*Math.sin(dr*(M-Mp))+0.0004*Math.sin(dr*(2*F+M));C=C-0.0004*Math.sin(dr*(2*F-M))-0.0006*Math.sin(dr*(2*F+Mp));
+    C=C+0.0010*Math.sin(dr*(2*F-Mp))+0.0005*Math.sin(dr*(2*Mp+M));const dt=T<-11?0.001+0.000839*T+0.0002261*T2-0.00000845*T3-0.000000081*T*T3:-0.000278+0.000265*T+0.000262*T2;return J+C-dt};
+  const nmd=k=>fl(nm(k)+0.5+TZ/24);
+  const sl=j=>{const T=(j-2451545.0)/36525,T2=T*T,M=357.52910+35999.05030*T-0.0001559*T2-0.00000048*T*T2,L0=280.46645+36000.76983*T+0.0003032*T2;
+    let D=(1.914600-0.004817*T-0.000014*T2)*Math.sin(dr*M);D+=(0.019993-0.000101*T)*Math.sin(dr*2*M)+0.000290*Math.sin(dr*3*M);let L=(L0+D)*dr;return L-PI*2*fl(L/(PI*2))};
+  const sld=d=>fl(sl(d-0.5-TZ/24)/PI*6);
+  const m11=y=>{const k=fl((jdn(31,12,y)-2415021)/29.530588853);let n=nmd(k);if(sld(n)>=9)n=nmd(k-1);return n};
+  const leapOff=a11=>{const k=fl((a11-2415021.076998695)/29.530588853+0.5);let last=0,i=1,arc=sld(nmd(k+i));do{last=arc;i++;arc=sld(nmd(k+i))}while(arc!==last&&i<14);return i-1};
+  const C=new Map();
+  // 'YYYY-MM-DD' → [ngày, tháng, năm âm, nhuận 0/1]
+  const of=s=>{if(C.has(s))return C.get(s);const y=+s.slice(0,4),m=+s.slice(5,7),d=+s.slice(8,10),dn=jdn(d,m,y),k=fl((dn-2415021.076998695)/29.530588853);
+    let ms=nmd(k+1);if(ms>dn)ms=nmd(k);let a11=m11(y),b11=a11,ly;if(a11>=ms){ly=y;a11=m11(y-1)}else{ly=y+1;b11=m11(y+1)}
+    const ld=dn-ms+1,df=fl((ms-a11)/29);let lp=0,lm=df+11;if(b11-a11>365){const L=leapOff(a11);if(df>=L){lm=df+10;if(df===L)lp=1}}if(lm>12)lm-=12;if(lm>=11&&df<4)ly-=1;
+    const r=[ld,lm,ly,lp];C.set(s,r);return r};
+  const CAN=['Canh','Tân','Nhâm','Quý','Giáp','Ất','Bính','Đinh','Mậu','Kỷ'],CHI=['Thân','Dậu','Tuất','Hợi','Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi'];
+  const year=y=>CAN[y%10]+' '+CHI[y%12];
+  return {of,year}})();
+const AMN=s=>new Date(Date.parse(s+'T00:00:00Z')+864e5).toISOString().slice(0,10);
+// Mốc âm lịch quanh Tết Nguyên Đán, hiện thẳng trên lịch
+function amEv(d){const [ld,lm,ly,lp]=AM.of(d);if(lp)return null;
+  if(lm===12&&ld===23)return {l:'Ông Công Ông Táo'};
+  if(lm===12){const n=AM.of(AMN(d));if(n[0]===1&&n[1]===1)return {l:'Giao thừa'}}
+  if(lm===1&&ld===1)return {l:'Mùng 1 Tết '+AM.year(ly),t:1};
+  if(lm===1&&(ld===2||ld===3))return {l:'Mùng '+ld+' Tết',t:1};
+  if(lm===1&&ld===15)return {l:'Rằm tháng Giêng'};
+  return null}
+const amTxt=d=>{const [ld,lm,,lp]=AM.of(d);return ld+'/'+lm+(lp?' nhuận':'')};
+// Mùng 1 Tết sắp tới tính từ hôm nay (trong vòng 400 ngày)
+let TETC=null;
+function nextTet(t){if(TETC&&TETC[0]===t)return TETC[1];let d=t,r=null;for(let i=0;i<400;i++){const a=AM.of(d);if(a[0]===1&&a[1]===1&&!a[3]){r=[d,a[2]];break}d=AMN(d)}TETC=[t,r];return r}
 /* ---------------- Calendar: lịch tháng, việc có hạn, ghi chú theo ngày, mốc kế hoạch ---------------- */
 const WD=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'],WD2=['T2','T3','T4','T5','T6','T7','CN'];
 const isoOf=(y,m,d)=>new Date(Date.UTC(y,m,d)).toISOString().slice(0,10),dowOf=s=>new Date(s+'T00:00:00Z').getUTCDay();
@@ -858,26 +894,27 @@ function calMap(c){const M=new Map(),add=(d,x)=>{if(!d)return;if(!M.has(d))M.set
   D().tasks.filter(x=>x.campaign_id===c.id&&x.due).sort((a,b)=>(stOf(a)==='done')-(stOf(b)==='done')||a.id-b.id).forEach(x=>add(x.due,{k:'task',x,late:stOf(x)!=='done'&&x.due<t}));
   (D().notes||[]).filter(n=>n.campaign_id===c.id).sort((a,b)=>a.id-b.id).forEach(n=>add(n.on_date,{k:'note',n}));
   return M}
-const calChip=(it,full)=>it.k==='moc'?`<span class="cal__c cal__c--moc${it.m?' cal__c--ban':''}">${P(IC.flag,12)}<span>${esc(it.l)}</span></span>`
+const calChip=(it,full)=>it.k==='am'?`<span class="cal__c cal__c--am${it.t?' cal__c--tet':''}">${P(IC.moon,12)}<span>${esc(it.l)}</span></span>`:it.k==='moc'?`<span class="cal__c cal__c--moc${it.m?' cal__c--ban':''}">${P(IC.flag,12)}<span>${esc(it.l)}</span></span>`
   :it.k==='note'?`<button type="button" class="cal__c cal__c--note" ${cd('note',it.n.id)} title="${esc(it.n.text)}">${P(IC.lines,12)}<span>${esc(it.n.text)}</span></button>`
   :`<button type="button" class="cal__c cal__c--task${stOf(it.x)==='done'?' is-done':it.late?' is-late':''}" ${cd('task',it.x.id)} title="${esc(it.x.name+(it.x.assignee?' · '+it.x.assignee:''))}" style="--c:${AC[it.x.area]||'var(--nhat)'}"><span>${esc(it.x.name)}${full&&it.x.assignee?' · '+esc(it.x.assignee):''}</span></button>`;
 function rCal(c){
   const t=today(),ym=S.calm||t.slice(0,7),y=+ym.slice(0,4),m=+ym.slice(5,7)-1,off=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7,nd=new Date(Date.UTC(y,m+1,0)).getUTCDate(),cells=Math.ceil((off+nd)/7)*7,M=calMap(c);
   const ld=keyDates(c).find(a=>a[2]),dd=ld?dn(ld[0])-dn(t):null;
-  const cnt=(d)=>(M.get(d)||[]).filter(i=>i.k!=='moc').length;
-  const cell=i=>{const d=isoOf(y,m,i-off+1),inM=i>=off&&i<off+nd,X=M.get(d)||[],ban=X.some(x=>x.k==='moc'&&x.m),sh=X.slice(0,3),more=X.length-sh.length,n=+d.slice(8);
-    return `<div class="cal__d${inM?'':' is-out'}${d===t?' is-today':''}${ban?' is-ban':''}${d<t?' is-past':''}" ${cd('cday')} data-day="${d}" role="gridcell">
-      <button type="button" class="cal__n" ${cd('cday')} data-day="${d}" aria-label="${WD[dowOf(d)]}, ${fd(d)}${X.length?', '+X.length+' mục':''}">${n}</button>
+  const IT=d=>{const e=amEv(d),L=M.get(d)||[];return e?[{k:'am',...e},...L]:L},tet=nextTet(t),td=tet?dn(tet[0])-dn(t):null;
+  const cell=i=>{const d=isoOf(y,m,i-off+1),inM=i>=off&&i<off+nd,X=IT(d),ban=X.some(x=>x.k==='moc'&&x.m),tt=X.some(x=>x.k==='am'&&x.t),sh=X.slice(0,3),more=X.length-sh.length,n=+d.slice(8),a=AM.of(d);
+    return `<div class="cal__d${inM?'':' is-out'}${d===t?' is-today':''}${ban?' is-ban':''}${tt?' is-tet':''}${d<t?' is-past':''}" ${cd('cday')} data-day="${d}" role="gridcell">
+      <button type="button" class="cal__n" ${cd('cday')} data-day="${d}" aria-label="${WD[dowOf(d)]}, ${fd(d)}, âm lịch ${amTxt(d)}${X.length?', '+X.length+' mục':''}">${n}</button>
+      <span class="cal__am${a[0]===1||a[0]===15?' is-r':''}${a[0]===1?' is-1':''}" aria-hidden="true">${a[0]}<span class="cal__amm">/${a[1]}${a[3]?'N':''}</span></span>
       <div class="cal__it">${sh.map(x=>calChip(x)).join('')}${more>0?`<span class="cal__more">+${more} mục</span>`:''}</div></div>`};
   // Danh sách theo ngày trong tháng: trên điện thoại ô lịch chỉ hiện vạch màu, đọc chi tiết ở đây
-  const days=[...M.keys()].filter(d=>d.slice(0,7)===ym).sort();
-  const ag=days.map(d=>`<div class="cal__ar${d===t?' is-today':''}"><button type="button" class="cal__ad" ${cd('cday')} data-day="${d}"><b>${WD2[(dowOf(d)+6)%7]}</b><span class="num">${dm(d)}</span></button><div class="cal__al">${M.get(d).map(x=>calChip(x,1)).join('')}</div></div>`).join('');
+  const days=Array.from({length:nd},(_,i)=>isoOf(y,m,i+1)).filter(d=>IT(d).length);
+  const ag=days.map(d=>`<div class="cal__ar${d===t?' is-today':''}"><button type="button" class="cal__ad" ${cd('cday')} data-day="${d}"><b>${WD2[(dowOf(d)+6)%7]}</b><span class="num">${dm(d)}</span><span class="cal__ada">${amTxt(d)} âm</span></button><div class="cal__al">${IT(d).map(x=>calChip(x,1)).join('')}</div></div>`).join('');
   const nm=(k)=>{const a=new Date(Date.UTC(y,m+k,1));return 'tháng '+(a.getUTCMonth()+1)};
   return `<section class="cd cal">
     <div class="cal__hd"><div class="cal__nav"><button type="button" class="cal__ar2" ${cd('calm')} data-v="-1" aria-label="Xem ${nm(-1)}">${P(IC.chl,20)}</button><h3>Tháng ${m+1}/${y}</h3><button type="button" class="cal__ar2" ${cd('calm')} data-v="1" aria-label="Xem ${nm(1)}">${P(IC.chr,20)}</button></div>
       <div class="acts">${ym!==t.slice(0,7)?`<button type="button" class="b b--o b--sm" ${cd('calm')} data-v="0">Về hôm nay</button>`:''}<button type="button" class="b b--do b--sm" ${cd('cday')} data-day="${ym===t.slice(0,7)?t:ym+'-01'}">${P(I.plus,16)}Thêm việc, ghi chú</button></div></div>
-    ${ld?`<p class="cal__ln">${P(IC.flag,16)}<span>Mở bán <b class="num">${fd(ld[0])}</b>${dd>0?` · còn <b class="num">${dd}</b> ngày`:dd===0?' · <b>hôm nay</b>':` · đã bán được <b class="num">${-dd}</b> ngày`}</span></p>`:''}
-    <div class="cal__leg"><span><i class="cal__k cal__k--ban"></i>Mở bán</span><span><i class="cal__k cal__k--moc"></i>Mốc kế hoạch</span><span><i class="cal__k cal__k--task"></i>Việc đến hạn</span><span><i class="cal__k cal__k--note"></i>Ghi chú</span><span><i class="cal__k cal__k--late"></i>Quá hạn</span></div>
+    ${ld||tet?`<div class="cal__lns">${ld?`<p class="cal__ln">${P(IC.flag,16)}<span>Mở bán <b class="num">${fd(ld[0])}</b>${dd>0?` · còn <b class="num">${dd}</b> ngày`:dd===0?' · <b>hôm nay</b>':` · đã bán được <b class="num">${-dd}</b> ngày`}</span></p>`:''}${tet?`<p class="cal__ln cal__ln--tet">${P(IC.moon,16)}<span>Tết ${AM.year(tet[1])}, mùng 1 là <b class="num">${fd(tet[0])}</b>${td>0?` · còn <b class="num">${td}</b> ngày`:' · <b>hôm nay</b>'}</span></p>`:''}</div>`:''}
+    <div class="cal__leg"><span><i class="cal__k cal__k--ban"></i>Mở bán</span><span><i class="cal__k cal__k--moc"></i>Mốc kế hoạch</span><span><i class="cal__k cal__k--task"></i>Việc đến hạn</span><span><i class="cal__k cal__k--note"></i>Ghi chú</span><span><i class="cal__k cal__k--late"></i>Quá hạn</span><span><i class="cal__k cal__k--am"></i>Tết, lịch âm</span><span class="cal__lg2"><b class="cal__amx">13/11</b>ngày âm dưới ngày dương</span></div>
     <div class="cal__g" role="grid" aria-label="Lịch tháng ${m+1}/${y}"><div class="cal__w" role="row">${WD2.map(w=>`<span role="columnheader">${w}</span>`).join('')}</div><div class="cal__b">${Array.from({length:cells},(_,i)=>cell(i)).join('')}</div></div>
     <p class="xs cal__tip">Bấm vào một ngày để thêm việc đến hạn hoặc ghi chú cần lưu ý. Bấm vào việc, ghi chú để sửa.</p>
   </section>
@@ -885,10 +922,10 @@ function rCal(c){
 }
 // Một ngày: mốc, việc đến hạn, ghi chú; thêm việc hoặc ghi chú cho đúng ngày này
 function daySheet(c,d){
-  const X=calMap(c).get(d)||[],back=()=>daySheet(c,d),Mo=X.filter(x=>x.k==='moc'),T=X.filter(x=>x.k==='task'),N=X.filter(x=>x.k==='note');
+  const X=calMap(c).get(d)||[],e=amEv(d),a=AM.of(d),back=()=>daySheet(c,d),Mo=X.filter(x=>x.k==='moc'),T=X.filter(x=>x.k==='task'),N=X.filter(x=>x.k==='note');
   const st=x=>stOf(x)==='done'?tag('Đã xong','pos'):x.due<today()?tag('Quá hạn','neg'):stOf(x)==='doing'?tag('Đang làm','xanh'):tag('Cần làm');
-  openSheet({key:'day-'+d,title:WD[dowOf(d)]+', '+fd(d),sub:esc(c.name),
-    body:`${Mo.length?`<div class="lst">${Mo.map(x=>`<div class="cal__mr${x.m?' is-ban':''}">${P(IC.flag,18)}<b>${esc(x.l)}</b><span class="xs">mốc kế hoạch</span></div>`).join('')}</div>`:''}
+  openSheet({key:'day-'+d,title:WD[dowOf(d)]+', '+fd(d),sub:`Âm lịch ${amTxt(d)}, năm ${AM.year(a[2])} · ${esc(c.name)}`,
+    body:`${e?`<div class="cal__mr cal__mr--am${e.t?' is-tet':''}">${P(IC.moon,18)}<b>${esc(e.l)}</b><span class="xs">âm lịch</span></div>`:''}${Mo.length?`<div class="lst">${Mo.map(x=>`<div class="cal__mr${x.m?' is-ban':''}">${P(IC.flag,18)}<b>${esc(x.l)}</b><span class="xs">mốc kế hoạch</span></div>`).join('')}</div>`:''}
       <div class="fl"><span>Việc đến hạn</span>${T.length?`<div class="lst">${T.map(({x})=>`<button type="button" class="lr cal__tr" data-x="task" data-id="${x.id}"><span class="bv__dot" style="background:${AC[x.area]||'var(--nhat)'}"></span><span style="flex:1 1 auto;min-width:0"><b style="display:block${stOf(x)==='done'?';text-decoration:line-through;color:var(--nhat)':''}">${esc(x.name)}</b><span class="xs">${[x.area,x.assignee?'Người làm: '+x.assignee:''].filter(Boolean).map(esc).join(' · ')||'Chưa chọn mảng'}</span></span>${st(x)}</button>`).join('')}</div>`:'<p class="xs">Chưa có việc đến hạn ngày này.</p>'}</div>
       <div class="fl"><span>Ghi chú</span>${N.length?`<div class="lst">${N.map(({n})=>`<button type="button" class="lr cal__tr" data-x="note" data-id="${n.id}">${P(IC.lines,18)}<span style="flex:1 1 auto;min-width:0;white-space:pre-line">${esc(n.text)}</span></button>`).join('')}</div>`:'<p class="xs">Chưa có ghi chú.</p>'}</div>`,
     foot:`<button type="button" class="b b--do b--w" data-addt>${P(I.plus,16)}Thêm việc đến hạn ngày này</button><button type="button" class="b b--o b--w" data-addn>${P(I.plus,16)}Thêm ghi chú</button>`,
