@@ -327,10 +327,13 @@ const kqHit=(q,txt)=>!q||KQ(q).split(' ').every(w=>txt.includes(w));
 // Tiền đã chi của một lần mua: đơn đặt là tiền cọc; đã nhận là tiền hàng + phát sinh. Phần ghi ở khoản chi lúc nhận = tiền hàng − cọc + phát sinh
 const mvPaid=(m,pr)=>m.status==='dat'?+(m.deposit||0):(m.amount!=null?+m.amount:+m.qty*(pr||0))+(+(m.extra||0));
 const mvRest=m=>m.amount==null?null:+m.amount-(+(m.deposit||0))+(+(m.extra||0));
-function kst(r){const s=mvStat(r.m);if(!r.need)return ['Chưa gắn phần quà',''];
-  if(s.dat>0)return r.ex<=1e-6?['Đã đặt, chờ hàng về','warn']:['Đặt một phần','xanh'];
-  if(r.ex<=1e-6)return s.nhap>0?['Đủ','pos']:r.co>0?['Đủ từ hàng có sẵn','pos']:['Đủ','pos'];
-  return s.nhap>0?['Mua một phần','xanh']:r.cp>0?['Chưa mua','']:['Chưa có giá','warn']}
+// [nhãn, màu nhãn, nhóm lọc]. Nhóm lọc dùng cho hàng chip ở Hàng và kho (22/12/2026), mỗi món đúng một nhóm;
+// món đang có đơn đặt chưa về (đặt đủ hoặc đặt một phần) vào Chờ hàng về, khớp thẻ Hàng đặt, chờ về
+function kst(r){const s=mvStat(r.m);if(!r.need)return ['Chưa gắn phần quà','','gan'];
+  if(s.dat>0)return r.ex<=1e-6?['Đã đặt, chờ hàng về','warn','cho']:['Đặt một phần','xanh','cho'];
+  if(r.ex<=1e-6)return s.nhap>0?['Đủ','pos','du']:r.co>0?['Đủ từ hàng có sẵn','pos','du']:['Đủ','pos','du'];
+  return s.nhap>0?['Mua một phần','xanh','mot']:r.cp>0?['Chưa mua','','chua']:['Chưa có giá','warn','chua']}
+const KSF=[['chua','Chưa mua','var(--nhat)'],['mot','Mua một phần','var(--xanh)'],['cho','Chờ hàng về','var(--kim)'],['du','Đã đủ','var(--la)'],['gan','Chưa gắn phần quà','var(--nhat)']];
 // Cost mỗi phần của một món: {v: số chính, sub: dòng phụ, per: [[mã set, số]]}
 function kcost(c,r,p){const m=r.m,s=mvStat(m),codes=(c.sets||[]).map(x=>x.code).filter(k=>+(m.bom||{})[k]>0);
   if(!p||!codes.length)return null;if(!r.cp&&!s.nhap&&!s.dat&&r.ex>1e-6)return null;
@@ -368,7 +371,8 @@ function rStock(c){
       bought:(s.nhap||s.dat?`${s.nhap?`<b>${fq(s.nhap)} ${u}</b><small>${V(r.rv)} · ${s.buys.length} lần</small>`:''}${s.dat?`${s.nhap?'<small class="kd">+ ':'<b class="kd">'}đặt ${fq(s.dat)} ${u}${s.nhap?'</small>':'</b>'}<small>cọc ${V(s.dep)}${r.due>=1?' · còn trả '+V(r.due):''}</small>`:''}${r.noexp?`<small class="neg">${r.noexp} lần chưa ghi chi</small>`:''}`:MU),
       lack:`<b>${r.lack?fq(r.lack)+' '+u:'0'}</b><small>${!r.lack?(s.dat?'đã đặt đủ':'đủ'):r.cp?'dự kiến '+V(r.buyv):'chưa tính tiền'}</small>${r.lack-r.ex>1e-6?`<small class="rn">làm tròn từ ${fq(r.ex)}</small>`:''}`,
       price:lp!=null?`${vnd(lp)}<small>mua gần nhất</small>`:+m.price?`${vnd(+m.price)}<small>dự kiến</small>`:tag('chưa có giá','warn')}};
-  const kq=S.kq||'',hitR=r=>kqHit(kq,KQ(r.m.name)),dq=r=>` data-kq="${esc(KQ(r.m.name))}"${hitR(r)?'':' hidden'}`;
+  const kq=S.kq||'',kf=view==='mua'&&KSF.some(f=>f[0]===S.kf)?S.kf:'',act=!!(kq.trim()||kf);
+  const hitR=r=>kqHit(kq,KQ(r.m.name))&&(!kf||kst(r)[2]===kf),dq=r=>` data-kq="${esc(KQ(r.m.name))}"${view==='mua'?` data-ks="${kst(r)[2]}"`:''}${hitR(r)?'':' hidden'}`;
   const rowM=(r,o)=>{const e=cell(r);return `<tr${dq(r,o)}><td>${nm(r.m)}<small>${esc(bomTxt(c,r.m))}</small>${tag(e.st[0],e.st[1])}</td><td>${e.need}</td><td>${e.co}</td><td>${e.bought}</td><td>${e.lack}</td><td>${e.price}</td><td>${e.costV}</td><td>${plus(r.m)}</td></tr>`};
   const cardM=(r,o)=>{const e=cell(r),u=e.u;
     const a=r.co?['Cần · có sẵn',`${fq(r.need)} · ${fq(r.co)}`]:['Cần',`${fq(r.need)} ${u}`];
@@ -377,7 +381,7 @@ function rStock(c){
     return `<div class="kc"${dq(r,o)}><div class="kc__h"><div class="grow">${nm(r.m)}<small>${esc(bomTxt(c,r.m))}</small></div>${tag(e.st[0],e.st[1])}</div>
       <div class="kc__g">${[a,b,d].map(([l,v])=>`<span>${l}<b>${v}</b></span>`).join('')}</div>${live&&kv?`<button type="button" class="b b--o b--sm b--w" ${cd('buy',r.m.id)}>Ghi lần mua</button>`:''}</div>`};
   const HM=['Món','Cần cả mùa','Có sẵn','Đã mua','Còn thiếu','Giá','Cost mỗi phần',''];
-  const grpM=o=>{const ms=sum(o.L,r=>r.spent),mr=sum(o.L,r=>r.rest),mi=o.L.filter(miss).length,vis=!kq.trim()||o.L.some(r=>hitR(r,o));
+  const grpM=o=>{const ms=sum(o.L,r=>r.spent),mr=sum(o.L,r=>r.rest),mi=o.L.filter(miss).length,vis=!act||o.L.some(r=>hitR(r,o));
     const sub=`${o.L.length} món · đã chi ${vnd(ms)}${mr?' · dự kiến còn '+vnd(mr):''}${mi?' · '+mi+' món chưa có giá':''}`;
     return `<section class="cd" data-kg${vis?'':' hidden'}><div class="hd hd--g"><h3>${gbtn(o)}</h3><span class="xs">${sub}</span>${madd(o)}</div>
       <div class="scroll kgt"><table class="tb tb--m"><thead><tr>${HM.map((h,i)=>`<th${i===HM.length-1?' aria-label="Ghi lần mua"':''}>${h}</th>`).join('')}</tr></thead><tbody>${o.L.map(r=>rowM(r,o)).join('')}</tbody>
@@ -386,20 +390,23 @@ function rStock(c){
   // Bảng Tồn kho: một bảng, dòng nhóm
   const rowK=(r,o)=>r.m.track?`<tr${dq(r,o)}><td>${nm(r.m)}<small>${r.left<-1e-6?'<b class="neg">thiếu '+fq(-r.left)+' '+esc(unitOf(r.m))+'</b>':r.lack?'còn phải mua '+fq(r.lack)+' '+esc(unitOf(r.m)):'đủ cả mùa'}${r.dat?' · đặt '+fq(r.dat)+' '+esc(unitOf(r.m))+', chờ về':''}</small></td><td>${esc(unitOf(r.m))}</td><td>${r.co?fq(r.co):''}</td><td>${r.inn?fq(r.inn):''}</td><td>${r.used?fq(r.used):''}</td><td>${r.hao?fq(r.hao):''}</td><td><b class="${r.left<-1e-6?'neg':''}">${fq(r.left)}</b>${U(r.m)}</td><td>${plus(r.m)}</td></tr>`
     :`<tr class="off"${dq(r,o)}><td>${nm(r.m)}<small>không theo dõi kho</small></td><td>${esc(unitOf(r.m))}</td><td>${r.co?fq(r.co):''}</td><td>${r.inn?fq(r.inn):''}</td><td></td><td></td><td></td><td>${plus(r.m)}</td></tr>`;
-  const ghK=o=>`<tr class="gh" data-kgh${!kq.trim()||o.L.some(r=>hitR(r,o))?'':' hidden'}><td colspan="8"><div class="gh__r"><span class="grow">${gbtn(o)} <span class="xs">${o.L.length} món</span></span></div></td></tr>`;
+  const ghK=o=>`<tr class="gh" data-kgh${!act||o.L.some(r=>hitR(r,o))?'':' hidden'}><td colspan="8"><div class="gh__r"><span class="grow">${gbtn(o)} <span class="xs">${o.L.length} món</span></span></div></td></tr>`;
   const HK=['Món','Đơn vị','Có sẵn','Đã về','Đã dùng, giữ','Hao hụt','Còn lại',''];
   const khoT=`<section class="cd"><div class="hd"><h3>Tồn kho</h3><span class="xs">tự trừ theo đơn từ Đã xác nhận trở đi</span></div>
     <div class="scroll"><table class="tb tb--k tb--kho"><thead><tr>${HK.map((h,i)=>`<th${i===HK.length-1?' aria-label="Ghi lần mua"':''}>${h}</th>`).join('')}</tr></thead><tbody>${(G.length?blocks:[{g:null,L:x.rows,flat:true}]).map(o=>(o.flat?'':ghK(o))+o.L.map(r=>rowK(r,o)).join('')).join('')}</tbody></table></div>
     <p class="xs">Có sẵn: hàng còn từ trước. Đã về: cộng từ các lần mua. Đã dùng, giữ: tự tính, đơn từ Đã xác nhận trở đi × định mức, cộng set biếu. Hao hụt: ghi tay khi hỏng, mất. Còn lại = có sẵn + đã về − đã dùng − hao hụt.</p></section>`;
   const nhit=x.rows.filter(r=>hitR(r)).length;
-  const srch=`<div class="ksr" role="search"><label class="ksr__f">${P(IC.find,18)}<input class="in" type="search" data-ksearch value="${esc(kq)}" placeholder="Tìm món, VD giỏ tre" aria-label="Tìm món trong Hàng và kho" autocomplete="off" enterkeyhint="search"></label><span class="xs" data-kcount aria-live="polite">${kq?nhit+' / '+x.rows.length+' món':''}</span></div>`;
+  // Lọc theo trạng thái mua: một chip, bấm lại để bỏ; đếm theo cả chiến dịch
+  const ksfRow=()=>{const n=k=>x.rows.filter(r=>kst(r)[2]===k).length;
+    return `<div class="chips ksf" role="group" aria-label="Lọc theo trạng thái mua"><button type="button" class="chip" ${cd('kf')} data-v="" aria-pressed="${!kf}">Tất cả<i>${x.rows.length}</i></button>${KSF.filter(f=>n(f[0])||f[0]===kf).map(([k,t,col])=>`<button type="button" class="chip" ${cd('kf')} data-v="${k}" aria-pressed="${kf===k}"><span class="bv__dot" style="background:${col}"></span>${t}<i>${n(k)}</i></button>`).join('')}</div>`};
+  const srch=`<div class="ksr" role="search"><label class="ksr__f">${P(IC.find,18)}<input class="in" type="search" data-ksearch value="${esc(kq)}" placeholder="Tìm món, VD giỏ tre" aria-label="Tìm món trong Hàng và kho" autocomplete="off" enterkeyhint="search"></label><span class="xs" data-kcount aria-live="polite">${act?nhit+' / '+x.rows.length+' món':''}</span></div>${view==='mua'?ksfRow():''}`;
   const segV=`<div class="seg seg--kv" role="group" aria-label="Cách xem" style="margin-left:auto">${[['mua','Mua hàng'],['kho','Tồn kho']].map(([k,t])=>`<button type="button" ${cd('kv')} data-v="${k}" aria-pressed="${view===k}">${t}</button>`).join('')}</div>`;
   const acts=live?`<div class="acts acts--kho"><button type="button" class="b b--do" ${cd('mat')}>${P(I.plus,16)}Thêm món</button>${kv?`<button type="button" class="b b--o" ${cd('buy')}>Ghi lần mua</button>`:`<button type="button" class="b b--o" ${cd('recv')}>Nhận hàng</button>`}${coOn()?`<button type="button" class="b b--o" ${cd('co')}>Đếm hàng có sẵn</button>`:''}<button type="button" class="b b--o" ${cd('loss')}>Ghi hao hụt, set biếu</button>${kv?`<button type="button" class="b b--g" ${cd('grp')}>${P(I.plus,16)}Thêm nhóm</button>`:''}${segV}</div>`:`<div class="acts">${segV}</div>`;
-  const kx=kq.trim()?' data-kx hidden':' data-kx';
+  const kx=act?' data-kx hidden':' data-kx';
   const tilesM=`<div class="k4"${kx}>${tile('Tiền hàng cả mùa',vnd(spent+rest),'đã chi '+vnd(spent)+' + dự kiến còn '+vnd(rest))}${tile('Đã chi thật',vnd(spent),(nbuy?nbuy+' lần mua':'chưa ghi lần mua nào')+(nord?' · cọc '+tr(dep)+' cho '+nord+' đơn đặt':'')+(noexp?' · '+noexp+' lần chưa ghi chi':nbuy||nord?' · đều đã ghi chi':''),noexp?'kim':'')}${tile('Dự kiến còn phải chi',vnd(rest),(due>=1?'còn trả '+tr(due)+' cho hàng đã đặt · ':'')+(p?nlack+' món chưa đủ cho '+P0+' phần'+(x.saved?', hàng có sẵn bớt '+tr(x.saved):''):'chưa có kế hoạch'))}${tile('Chưa có giá',nmiss+' món',nmiss?'cost mỗi phần còn thiếu phần này':'món nào cũng đã có giá',nmiss?'kim':'')}</div>`;
   const tilesK=`<div class="k4"${kx}>${tile('Gói thêm được ngay',x.can+' set',x.any?(x.stuck?'kẹt ở '+esc(x.stuck.toLowerCase()):'')+(only.length?', riêng '+only.map(a=>a[0]+' tối đa '+a[1]).join(', '):''):'chưa có hàng trong kho',x.any&&x.can<25?'kim':'')}${tile('Hàng còn trong kho',tr(x.value),'tính theo giá mua')}${tile('Đơn chờ gói',x.wait.length+' đơn',x.wait.length?wu+' set':'không có đơn chờ')}${tile('Đã mua thật',tr(spent),nbuy?nbuy+' lần mua':'chưa ghi lần mua nào')}</div>`;
   const read=`<div class="box box--be"${kx}><span class="xs"><b>Đọc bảng:</b> Đã mua là tiền thật, chỉ cộng từ các lần mua (nút + ở cuối dòng), gồm cả phát sinh như ship. Hàng đã đặt cọc mà chưa về thì không còn tính vào Còn thiếu, cọc là tiền đã chi. Còn thiếu là phần chưa mua, tính theo giá mua gần nhất, chưa mua thì theo giá dự kiến. Có sẵn là hàng còn từ trước, chỉ bớt số phải mua. ${live?'Bấm tên món để mở hồ sơ món.':''}</span></div>`;
-  const none=`<section class="cd" data-knone${kq&&!nhit?'':' hidden'}><p class="s">Không có món nào khớp "<b data-kqv>${esc(kq)}</b>". Thử tên ngắn hơn, hoặc xoá ô tìm.</p></section>`;
+  const none=`<section class="cd" data-knone${act&&!nhit?'':' hidden'}><p class="s" data-knt>${kNone(kq,kf)}</p></section>`;
   const body=(view==='mua'?tilesM+read+(G.length?blocks:[{g:null,L:x.rows}]).map(grpM).join(''):tilesK+khoT)+none;
   // Hàng đã đặt cọc, chờ về: nhận hàng thì trả phần còn lại, ghi phát sinh
   const OR=D().stock_moves.filter(y=>y.campaign_id===c.id&&y.kind==='nhap'&&y.status==='dat').sort((a,b)=>a.on_date.localeCompare(b.on_date)||a.id-b.id);
@@ -1081,13 +1088,18 @@ function taskSheet(c,id,o){
 let mv=true;
 function goSub(k){S.sub=k;mv=true;if(S.tab!=='chien-dich')K.setTab('chien-dich');else{K.hash();render();window.scrollTo({top:0})}}
 // Tìm món ở Hàng và kho: lọc tại chỗ, không vẽ lại trang để ô tìm giữ con trỏ
-function kFilter(q){S.kq=q;const W=document.querySelector('#main')||document,R=[...W.querySelectorAll('[data-kq]')];let n=0;
-  R.forEach(r=>{const h=kqHit(q,r.dataset.kq);r.hidden=!h;if(h&&r.tagName==='TR')n++});
-  W.querySelectorAll('[data-kg]').forEach(g=>{g.hidden=!!q.trim()&&!g.querySelector('tr[data-kq]:not([hidden])')});
-  W.querySelectorAll('tr[data-kgh]').forEach(h=>{let t=h.nextElementSibling,v=!q.trim();while(t&&!t.hasAttribute('data-kgh')){if(t.hasAttribute('data-kq')&&!t.hidden)v=true;t=t.nextElementSibling}h.hidden=!v});
+function kNone(q,f){const t=(KSF.find(x=>x[0]===f)||[])[1];
+  return q.trim()?`Không có món nào khớp "<b>${esc(q)}</b>"${t?` trong mục ${esc(t)}`:''}. Thử tên ngắn hơn, ${t?'bấm Tất cả, ':''}hoặc xoá ô tìm.`:`Không có món nào ở mục ${esc(t||'')}.`}
+function kFilter(q){S.kq=q;kApply()}
+// Lọc tại chỗ theo ô tìm và chip trạng thái (chip chỉ có ở cách xem Mua hàng)
+function kApply(){const W=document.querySelector('#main')||document,q=S.kq||'',ch=W.querySelector('.ksf'),f=ch?S.kf||'':'',act=!!(q.trim()||f);let n=0;
+  W.querySelectorAll('[data-kq]').forEach(r=>{const h=kqHit(q,r.dataset.kq)&&(!f||r.dataset.ks===f);r.hidden=!h;if(h&&r.tagName==='TR')n++});
+  W.querySelectorAll('[data-kg]').forEach(g=>{g.hidden=act&&!g.querySelector('tr[data-kq]:not([hidden])')});
+  W.querySelectorAll('tr[data-kgh]').forEach(h=>{let t=h.nextElementSibling,v=!act;while(t&&!t.hasAttribute('data-kgh')){if(t.hasAttribute('data-kq')&&!t.hidden)v=true;t=t.nextElementSibling}h.hidden=!v});
+  if(ch)ch.querySelectorAll('[data-cd=kf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===f)));
   const tot=W.querySelectorAll('tr[data-kq]').length,cnt=W.querySelector('[data-kcount]'),no=W.querySelector('[data-knone]');
-  W.querySelectorAll('[data-kx]').forEach(e=>e.hidden=!!q.trim());
-  if(cnt)cnt.textContent=q.trim()?n+' / '+tot+' món':'';if(no){no.hidden=!(q.trim()&&!n);const v=no.querySelector('[data-kqv]');if(v)v.textContent=q}}
+  W.querySelectorAll('[data-kx]').forEach(e=>e.hidden=act);
+  if(cnt)cnt.textContent=act?n+' / '+tot+' món':'';if(no){no.hidden=!(act&&!n);const v=no.querySelector('[data-knt]');if(v)v.innerHTML=kNone(q,f)}}
 document.addEventListener('input',e=>{const i=e.target.closest&&e.target.closest('[data-ksearch]');if(i)kFilter(i.value)});
 document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('[data-ksearch]');
   if(i&&e.key==='Escape'&&i.value){e.preventDefault();i.value='';kFilter('');return}
@@ -1099,6 +1111,7 @@ document.addEventListener('click',async e=>{
   if(a==='add'){S.add=t.dataset.id;render();return addFocus()}
   if(a==='addx'){S.add=null;return render()}
   if(a==='kv'){S.kv=t.dataset.v;return render()}
+  if(a==='kf'){const v=t.dataset.v||'';S.kf=S.kf===v?'':v;return kApply()}
   if(a==='calm'){const v=+t.dataset.v,cur=S.calm||today().slice(0,7);if(!v)S.calm=today().slice(0,7);else{const x=new Date(Date.UTC(+cur.slice(0,4),+cur.slice(5,7)-1+v,1));S.calm=x.toISOString().slice(0,7)}return render()}
   if(!c)return;
   if(a==='item')itemSheet(c,id);else if(a==='mat')matSheet(c,id);else if(a==='matg')matSheet(c,null,{group_id:id||null});else if(a==='grp')grpSheet(c,id);else if(a==='buy')buySheet(c,id!=null?[id]:null);else if(a==='mv')mvSheet(c,id);else if(a==='exlink')buySheet(c,null,{expense:id});else if(a==='co')coSheet(c);else if(a==='jar')jarSheet(c);else if(a==='recv')recvSheet(c);else if(a==='loss')lossSheet(c);else if(a==='recv1')recvOne(c,id);else if(a==='task')taskSheet(c,id);else if(a==='note')noteSheet(c,id);else if(a==='cday')daySheet(c,t.dataset.day);
