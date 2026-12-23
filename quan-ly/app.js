@@ -20,11 +20,15 @@ const phoneFmt=p=>p?String(p).replace(/^(\d{4})(\d{3})(\d{3,4})$/,'$1 $2 $3'):''
 const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
 const daysTo=s=>{const m=ymd(s);if(!m)return null;return Math.round((Date.parse(m[0]+'T00:00:00+07:00')-Date.parse(today()+'T00:00:00+07:00'))/864e5)};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
-/* "30k", "1,2tr", "1.228.000", "30" (dưới 1.000 hiểu là nghìn): trả số, null khi trống, NaN khi sai */
-function money(raw){let t=String(raw==null?'':raw).trim().toLowerCase().replace(/\s|đ|₫|vnd/g,'');if(t==='')return null;
+/* "30k", "1,2tr", "1.228.000", "30" (dưới 1.000 hiểu là nghìn): trả số, null khi trống, NaN khi sai.
+   23/12/2026: gõ kèm đ, ₫, đồng, vnd thì giữ đúng số ("666đ" = 666 đồng), không hiểu là nghìn. */
+function money(raw){const s0=String(raw==null?'':raw).trim().toLowerCase(),ex=/(đồng|đ|₫|vnd)$/.test(s0);let t=s0.replace(/\s|đồng|đ|₫|vnd/g,'');if(t==='')return null;
   let m=1;if(/(tr|triệu|m)$/.test(t)){m=1e6;t=t.replace(/(tr|triệu|m)$/,'').replace(',','.')}else if(/k$/.test(t)){m=1e3;t=t.slice(0,-1).replace(',','.')}else t=t.replace(/[.,]/g,'');
-  if(!/^\d+(\.\d+)?$/.test(t))return NaN;let v=Math.round(parseFloat(t)*m);if(m===1&&v>0&&v<1000)v*=1000;return v}
+  if(!/^\d+(\.\d+)?$/.test(t))return NaN;let v=Math.round(parseFloat(t)*m);if(m===1&&!ex&&v>0&&v<1000)v*=1000;return v}
 const mfmt=n=>n==null||isNaN(n)?'':NF.format(n);
+// Số trong ô tiền: dưới 1.000 đồng thì ghi kèm đ, để đọc lại không bị hiểu là nghìn
+const mval=n=>n==null||isNaN(n)?'':n>0&&n<1000?NF.format(n)+'đ':NF.format(n);
+const mshort=raw=>{const t=String(raw==null?'':raw).trim();return /^[0-9]{1,3}$/.test(t)&&+t>0};
 
 const ST=[['moi','Mới'],['da-xac-nhan','Đã xác nhận'],['dang-giao','Đang giao'],['da-giao','Đã giao'],['da-nhan-tien','Đã nhận tiền'],['huy','Huỷ'],['hoan-hang','Hoàn hàng']];
 const SN=Object.fromEntries(ST);
@@ -536,8 +540,17 @@ document.addEventListener('keydown',e=>{
 const seg=(name,val,opts)=>`<div class="seg" role="group" data-seg="${name}" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr))">${opts.map(([k,t])=>`<button type="button" data-v="${k}" aria-pressed="${String(val)===String(k)}">${t}</button>`).join('')}</div>`;
 const segVal=(el,name)=>{const b=el.querySelector(`[data-seg="${name}"] [aria-pressed="true"]`);return b?b.dataset.v:''};
 function bindSeg(el,cb){el.addEventListener('click',e=>{const b=e.target.closest('[data-seg] button');if(!b)return;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));cb&&cb(b.parentNode.dataset.seg,b.dataset.v)})}
-function bindMoney(el){el.addEventListener('focusout',e=>{const i=e.target.closest('[data-money]');if(!i)return;const v=money(i.value);if(v!=null&&!isNaN(v))i.value=mfmt(v)})}
-const moneyIn=(name,val,ph,extra)=>`<input class="in" data-money name="${name}" inputmode="numeric" autocomplete="off" value="${val==null?'':mfmt(val)}" placeholder="${ph||'0'}"${extra||''}>`;
+// Ô tiền: rời ô thì định dạng; số trơn dưới 1.000 được hiểu là nghìn, luôn ghi rõ ngay dưới ô (23/12/2026)
+// Bàn phím số trên điện thoại không gõ được chữ đ, nên kèm nút đổi về đúng số đồng
+function mhint(i,v,typing){let h=i.nextElementSibling&&i.nextElementSibling.classList.contains('mhint')?i.nextElementSibling:null;if(v==null){if(h)h.remove();return}
+  if(!h){h=document.createElement('small');h.className='mhint';h.innerHTML='<span aria-live="polite"></span> <button type="button" class="lk mhint__b"></button>';i.insertAdjacentElement('afterend',h)}
+  const d=mfmt(v/1000),b=h.querySelector('.mhint__b');h.firstChild.textContent=`${typing?'Hiểu là':'Đã hiểu là'} ${mfmt(v)}đ.`;b.textContent=`Đúng ${d}đ`;b.dataset.v=String(v/1000)}
+function bindMoney(el){
+  el.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mhint__b');if(!b)return;e.preventDefault();const i=b.closest('.mhint').previousElementSibling;
+    if(i&&i.matches('[data-money]')){i.value=mfmt(+b.dataset.v)+'đ';mhint(i,null);i.dispatchEvent(new Event('input',{bubbles:true}))}});
+  el.addEventListener('input',e=>{const i=e.target.closest&&e.target.closest('[data-money]');if(i)mhint(i,mshort(i.value)?money(i.value):null,true)});
+  el.addEventListener('focusout',e=>{const i=e.target.closest('[data-money]');if(!i)return;const sh=mshort(i.value),v=money(i.value);if(v!=null&&!isNaN(v)){i.value=mval(v);mhint(i,sh?v:null,false)}})}
+const moneyIn=(name,val,ph,extra)=>`<input class="in" data-money name="${name}" inputmode="numeric" autocomplete="off" value="${val==null?'':mval(val)}" placeholder="${ph||'0'}"${extra||''}>`;
 function fieldErr(el,t){const e=el.querySelector('.sh__f .err')||el.querySelector('.err');if(e)e.textContent=t||''}
 async function busy(btn,fn){if(btn)btn.classList.add('is-busy');try{return await fn()}finally{if(btn)btn.classList.remove('is-busy')}}
 
