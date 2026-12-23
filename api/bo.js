@@ -4,8 +4,9 @@ const { env, authed, rpc, noStore } = require('./_lib');
 
 const SAVE = { order: 'bo2_order_save', expense: 'bo2_expense_save', campaign: 'bo2_campaign_save' };
 // Màn hình Chiến dịch (07/12/2026): kế hoạch, giá cost, kho, việc; một hàm ghi chung bo3_save
-const CD = new Set(['plan', 'material', 'material-prices', 'opening', 'stock', 'stock-delete', 'buy', 'buy-edit', 'buy-link', 'group', 'group-delete',
-  'task', 'task-delete', 'pack', 'ad-channel']);
+// 23/12/2026: thêm receive (nhận hàng đã đặt cọc) và note, note-delete (ghi chú Calendar); thiếu ở đây thì API trả bad_input
+const CD = new Set(['plan', 'material', 'material-prices', 'opening', 'stock', 'stock-delete', 'buy', 'buy-edit', 'buy-link', 'receive', 'group', 'group-delete',
+  'task', 'task-delete', 'note', 'note-delete', 'pack', 'ad-channel']);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function fail(res, e) {
