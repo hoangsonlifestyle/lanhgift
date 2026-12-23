@@ -20,10 +20,11 @@ const phoneFmt=p=>p?String(p).replace(/^(\d{4})(\d{3})(\d{3,4})$/,'$1 $2 $3'):''
 const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
 const daysTo=s=>{const m=ymd(s);if(!m)return null;return Math.round((Date.parse(m[0]+'T00:00:00+07:00')-Date.parse(today()+'T00:00:00+07:00'))/864e5)};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
-/* "30k", "1,2tr", "1.228.000", "30" (dưới 1.000 hiểu là nghìn): trả số, null khi trống, NaN khi sai */
-function money(raw){let t=String(raw==null?'':raw).trim().toLowerCase().replace(/\s|đ|₫|vnd/g,'');if(t==='')return null;
+/* "30.000", "1.228.000", "30k", "1,2tr": trả số, null khi trống, NaN khi sai.
+   23/12/2026 (Sơn chốt): gõ số nào lưu đúng số đó, "30" là 30 đồng; bỏ cách hiểu số dưới 1.000 là nghìn. */
+function money(raw){let t=String(raw==null?'':raw).trim().toLowerCase().replace(/\s|đồng|đ|₫|vnd/g,'');if(t==='')return null;
   let m=1;if(/(tr|triệu|m)$/.test(t)){m=1e6;t=t.replace(/(tr|triệu|m)$/,'').replace(',','.')}else if(/k$/.test(t)){m=1e3;t=t.slice(0,-1).replace(',','.')}else t=t.replace(/[.,]/g,'');
-  if(!/^\d+(\.\d+)?$/.test(t))return NaN;let v=Math.round(parseFloat(t)*m);if(m===1&&v>0&&v<1000)v*=1000;return v}
+  if(!/^\d+(\.\d+)?$/.test(t))return NaN;return Math.round(parseFloat(t)*m)}
 const mfmt=n=>n==null||isNaN(n)?'':NF.format(n);
 
 const ST=[['moi','Mới'],['da-xac-nhan','Đã xác nhận'],['dang-giao','Đang giao'],['da-giao','Đã giao'],['da-nhan-tien','Đã nhận tiền'],['huy','Huỷ'],['hoan-hang','Hoàn hàng']];
