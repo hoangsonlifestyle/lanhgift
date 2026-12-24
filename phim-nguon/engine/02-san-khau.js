@@ -3,7 +3,7 @@ let gl,cv,VAO,VAO2,ib,nIdx,PS,PF={},texN,texD,F=null,DIR='',big=true,dead=false;
 const NF=36,MAX=900,buf=new Float32Array(NF*MAX);let n=0,nDraw=0;
 const TX={};         // ảnh theo tên: {t:texture, w, h, ok}
 const st={T:0,dt:16,W:1,H:1,dpr:1,ox:0,oy:0,u:1,cam:[0,0,0],ctr:[500,560],par:[0,0],scene:-1,clip:[0,0,0],
-  amb:[.6,.6,.6],key:[.5,.5,.5],kd:[.55,.84],fog:[1,1,1],rim:[1,1,1],rd:[-.6,-.8],pl:[],exp:1,sc:[.16,.07,.06],sa:.42,sp:null,mob:false,low:false,ga:1};
+  amb:[.6,.6,.6],key:[.5,.5,.5],kd:[.55,.84],fog:[1,1,1],rim:[1,1,1],rd:[-.6,-.8],pl:[],exp:1,sc:[.30,.16,.12],sa:.30,sp:null,mob:false,low:false,ga:1};
 
 function sh(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);return s}
 function prog(vs,fs){const p=gl.createProgram(),a=sh(gl.VERTEX_SHADER,vs),b=sh(gl.FRAGMENT_SHADER,fs);gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
@@ -62,6 +62,16 @@ function pump(){while(loading<3&&q_.length){const [nm,o]=q_.shift();loading++;co
         o.t=t;o.w=im.naturalWidth;o.h=im.naturalHeight;o.ok=true}}catch(e){o.bad=true}
       loading--;pump();if(o.cb)o.cb()};(im.decode?im.decode().then(fin,fin):fin())};
     im.onerror=()=>{o.bad=true;loading--;pump()};im.src=DIR+nm}}
+// mặt trống đồng: dựng thẳng từ hình vector có sẵn trong trang (khỏi tải ảnh), không được thì mới dùng tệp dự phòng
+function napTrong(o,duPhong){
+  const S=big?2048:1200,cu=()=>{const im=new Image();im.onload=()=>gan(im,1);im.onerror=()=>{o.bad=true};im.src=DIR+duPhong};
+  const gan=(im,lan)=>{try{if(dead||!gl||gl.isContextLost())return;const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#000';x.fillRect(0,0,S,S);x.drawImage(im,0,0,S,S);
+      const p=x.getImageData(S/2,S/2,1,1).data,q=x.getImageData(S*.62|0,0,4,S*.1|0).data;let m=0;for(let i=0;i<q.length;i+=4)m=max(m,q[i]);if(p[0]<200||m<90){if(!lan)cu();else o.bad=true;return}
+      const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,c);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
+      o.t=t;o.w=o.h=S;o.ok=true}catch(e){if(!lan)cu();else o.bad=true}};
+  const d=document.getElementById('td-defs'),g=document.getElementById('trongdong');if(!d||!g){cu();return}
+  const s=('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+S+'" height="'+S+'" viewBox="-482 -482 964 964"><defs>'+d.outerHTML+'</defs>'+g.outerHTML+'</svg>').replace(/#F2C25A/gi,'#fff');
+  const im=new Image();im.onload=()=>gan(im,0);im.onerror=cu;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
 function need(nm,rep){let o=TX[nm];if(!o){o=TX[nm]={ok:false,rep:!!rep};q_.push([nm,o]);pump()}return o}
 function drop(nm){const o=TX[nm];if(o&&o.ok){gl.deleteTexture(o.t);delete TX[nm]}}
 
@@ -97,8 +107,8 @@ function spr(nm,M=M1,o=O0){
   const f=F[nm];if(!f)return;const d=o.d===undefined?1:o.d,a=o.a===undefined?1:o.a;if(a<=.002)return;
   let b=o.b===undefined?st.focus?st.focus(d):0:o.b;const w=o.w,w0=w?w[0]:0,w1=w?w[1]:0,w2=w?w[2]:0,w3=w?(w[3]||0):0,at=f[0]===0?0:1;
   if(o.gs){const g=o.gs,G_=[1,0,-g[2],-g[1],g[2]*g[0],g[0]*(1+g[1])];put(mm(G_,M),f[1],f[2],at,d,g[4]||3,1,a*(g[3]||.3),o.gc||st.sc,0,0,0,0,0,w0,w1,w2,w3)}
-  if(o.g){const g=o.g,sa=(o.sa===undefined?st.sa:o.sa)*a;let S;if(st.sp){const p=st.sp,k=1+g/p[2],x=p[0]*(1-k),y=p[1]*(1-k);S=[k*M[0],k*M[1],k*M[2],k*M[3],k*M[4]+x,k*M[5]+y]}else S=[M[0],M[1],M[2],M[3],M[4]+st.kd[0]*g*.95,M[5]+st.kd[1]*g*.95];
-    put(S,f[1],f[2],at,d,b+max(1.2,g*.42),1,sa,st.sc,0,0,0,0,0,w0,w1,w2,w3);if(g>9&&!st.low)put([S[0]*.4+M[0]*.6,S[1]*.4+M[1]*.6,S[2]*.4+M[2]*.6,S[3]*.4+M[3]*.6,S[4]*.4+M[4]*.6,S[5]*.4+M[5]*.6],f[1],f[2],at,d,b+max(1,g*.16),1,sa*.55,st.sc,0,0,0,0,0,w0,w1,w2,w3)}
+  if(o.g){const g=o.g,sa=(o.sa===undefined?st.sa:o.sa)*a*.62;let S;if(st.sp){const p=st.sp,k=1+g*.6/p[2],x=p[0]*(1-k),y=p[1]*(1-k);S=[k*M[0],k*M[1],k*M[2],k*M[3],k*M[4]+x,k*M[5]+y]}else S=[M[0],M[1],M[2],M[3],M[4]+st.kd[0]*g*.62,M[5]+st.kd[1]*g*.62];
+    put(S,f[1],f[2],at,d,b+max(3.2,g*.78),1,sa,st.sc,0,0,0,0,0,w0,w1,w2,w3)}   // chỉ một lớp bóng rất mềm, sát vật
   put(M,f[1],f[2],at,d,b,0,a,o.c||W3,o.e||0,o.r===undefined?0:o.r,o.t===undefined?1:o.t,o.f||0,0,w0,w1,w2,w3)}
 // chấm sáng / bụi / sao. k: 2 mềm, 3 sao bốn cánh, 4 bokeh
 const UR0=[0,0,1,1];

@@ -32,16 +32,16 @@ gx=cv2.Sobel(Hh.astype(np.float32),cv2.CV_32F,1,0,ksize=3)/8*S; gy=cv2.Sobel(Hh.
 N=np.stack([-gx*.72,-gy*.72,np.ones_like(gx)],-1); N/=np.linalg.norm(N,axis=-1,keepdims=True)
 L=np.float32([-.46,-.62,.64]); L/=np.linalg.norm(L); nl=np.clip(N@L,0,1); Hv=L+np.float32([0,.36,.93]); Hv/=np.linalg.norm(Hv); nh=np.clip(N@Hv,0,1)
 lin=lambda h:(np.float32([int(h[i:i+2],16) for i in (1,3,5)])/255)**2.2
-t=np.clip(.40*v+.16*n2+.12*nz+.24,0,1)[...,None]; c=lin('#5C9A3E')*(1-t)+lin('#1F5A2C')*t; c=c*(1+.10*fine*np.clip(v*4,0,1)+.08*n2)[...,None]
-c=c*(1-np.clip(gan*.55,0,1)[...,None])+lin('#8FBF63')*(np.clip(gan*.55,0,1)[...,None])
-ce=np.clip(1-edge/5.5,0,1)[...,None]; c=c*(1-.55*ce)+lin('#A9A24A')*.55*ce
-cr=np.clip(rib*2.2,0,1)[...,None]; c=c*(1-cr)+lin('#C2D98B')*cr
-light=(.30+.92*nl)[...,None]*np.float32([1.05,1.0,.90]); o=c*light
-gloss=(np.power(nh,16)*.17+np.power(nh,70)*.22)*(1-.35*cr[...,0])*(.55+.45*np.clip(1-((x+90)/250)**2,0,1)); o+=gloss[...,None]*np.float32([1.,.98,.86])
-o*=(1-.30*np.exp(-((x-10)/210)**2-((y-20)/64)**2))[...,None]   # vùng tối dưới chân giỏ
+t=np.clip(.40*v+.16*n2+.12*nz+.24,0,1)[...,None]; c=lin('#86C062')*(1-t)+lin('#4A9650')*t; c=c*(1+.05*fine*np.clip(v*4,0,1)+.05*n2)[...,None]
+c=c*(1-np.clip(gan*.50,0,1)[...,None])+lin('#B2D98A')*(np.clip(gan*.50,0,1)[...,None])
+ce=np.clip(1-edge/5.5,0,1)[...,None]; c=c*(1-.45*ce)+lin('#C2C46E')*.45*ce
+cr=np.clip(rib*2.2,0,1)[...,None]; c=c*(1-cr)+lin('#DDEBB2')*cr
+light=(.58+.54*nl)[...,None]*np.float32([1.04,1.0,.92]); o=c*light
+gloss=(np.power(nh,12)*.10+np.power(nh,40)*.07)*(1-.35*cr[...,0])*(.55+.45*np.clip(1-((x+90)/250)**2,0,1)); o+=gloss[...,None]*np.float32([1.,.98,.86])
+o*=(1-.12*np.exp(-((x-10)/210)**2-((y-20)/64)**2))[...,None]   # vùng tối dưới chân giỏ
 rgb=np.clip(o,0,1)**(1/2.2)
-sh=cv2.warpAffine(al,np.float32([[1,0,7*S],[0,1,11*S]]),(W,H)); s1=cv2.GaussianBlur(sh,(0,0),5*S)*.50; s2=cv2.GaussianBlur(sh,(0,0),16*S)*.26; s=1-(1-s1)*(1-s2)
-A=al+s*(1-al); col=(rgb*al[...,None]+np.float32([.16,.07,.02])*(s*(1-al))[...,None])/np.maximum(A,1e-4)[...,None]
+sh=cv2.warpAffine(al,np.float32([[1,0,7*S],[0,1,11*S]]),(W,H)); s1=cv2.GaussianBlur(sh,(0,0),6*S)*.24; s2=cv2.GaussianBlur(sh,(0,0),17*S)*.17; s=1-(1-s1)*(1-s2)
+A=al+s*(1-al); col=(rgb*al[...,None]+np.float32([.42,.30,.16])*(s*(1-al))[...,None])/np.maximum(A,1e-4)[...,None]
 out=np.dstack([np.clip(col,0,1)[...,::-1],A]); out=(out*255+.5).astype(np.uint8)
 from PIL import Image
 im=Image.fromarray(cv2.cvtColor(out,cv2.COLOR_BGRA2RGBA)); D='/home/claude/mui/out/them/'; im.save(D+'la-l.webp',quality=80,method=6,alpha_quality=88); im.resize((W*5//8,H*5//8),Image.LANCZOS).save(D+'la-s.webp',quality=78,method=6,alpha_quality=85)

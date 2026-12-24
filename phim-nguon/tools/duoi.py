@@ -8,7 +8,7 @@ from PIL import Image
 async def main():
     mode,out,*sel=a; srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(chup.H,directory=chup.ROOT)); threading.Thread(target=srv.serve_forever,daemon=True).start(); port=srv.server_address[1]; ims=[]
     async with async_playwright() as p:
-        b,pg=await chup.page(p,mode); await pg.goto(f'http://127.0.0.1:{port}/index.html',wait_until='load'); await pg.wait_for_timeout(1500)
+        b,pg=await chup.page(p,mode); await pg.goto(f'http://127.0.0.1:{port}/index.html',wait_until='load'); await pg.wait_for_timeout(1500); await pg.evaluate('()=>{if(window.__phim&&__phim.debug)__phim.debug.set(6)}')
         for s in sel:
             dy=0
             if '+' in s: s,dy=s.split('+'); dy=int(dy)

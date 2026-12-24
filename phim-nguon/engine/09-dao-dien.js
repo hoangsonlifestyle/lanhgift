@@ -3,7 +3,7 @@ const TT=[null,'intro','down','pan','pan','gate','pan','seal','end'];
 const PH={on:false,phase:0,ready:false};let stage=null,fading=0,want=null,loadedN={},qual=1,slow=0,fast=0,hitBox=null,hitEls={};
 const suf=()=>big?'-l':'-s';
 const nmOf=k=>k+suf()+(VER[k+suf()]||'')+'.webp';
-function tex(k){return TX[k]||(TX[k]=need(nmOf(k),REP.has(k)))}
+function tex(k){if(!TX[k]){if(k==='trong'){TX.trong={ok:false};napTrong(TX.trong,'trong-s'+(VER['trong-s']||'')+'.webp')}else TX[k]=need(nmOf(k),REP.has(k))}return TX[k]}
 const REP=new Set(['gach','gt','hoathi','nan','luoi','gachbong','hoado','bongla','van','go6']);
 // cảnh nào đang được nhìn thấy ở tiến độ P (giống kịch bản gốc)
 function actives(P){const L=[];for(let i=0;i<9;i++){const tau=P-i;let on;if(i===0)on=P<.74;else if(i===1)on=P>.44&&tau<1+W_+.01;else if(i===8)on=tau>-W_-.01;else on=tau>-W_-.01&&tau<1+W_+.01;
@@ -21,7 +21,7 @@ function size(el){el=el||stage;const W=el.clientWidth,H=el.clientHeight,cap=A.mo
 
 function draw(P){
   const G=A.G,L=actives(P),W=st.W,H=st.H;n=0;nDraw=0;hits.length=0;cur=null;touch();
-  gl.disable(gl.SCISSOR_TEST);gl.clearColor(.71,.157,.11,1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.SCISSOR_TEST);gl.clearColor(.77,.20,.14,1);gl.clear(gl.COLOR_BUFFER_BIT);
   const sheetUp=st.mob&&P>=1&&P<7.84;st.artB=sheetUp?G.rT+G.rH+26:0;const bot=sheetUp?min(H,G.rT+G.rH+26):H;
   const mouse=A.m;
   const order=L.includes(0)&&L.includes(1)?[1,0]:L;tops=[];st.roof=undefined;
@@ -36,15 +36,12 @@ function draw(P){
     if(tau>1-W_&&TT[i+1]){const t=seg(tau,1-W_,1+W_),ty=TT[i+1];c.outT=t;if(ty==='down')cam[1]=-G.Hc*eio(t);else if(ty==='pan')cam[0]=-G.Wd*eio(t);else if(ty==='seal')c.sealT=t;else if(ty==='end')c.fade=seg(t,.02,.42)}
     const drift=(clamp(tau,0,1)-.5)*(st.mob?28:38),hand=[1.6*n1(st.T*.35,3)+.7*n1(st.T*.9,4),1.3*n1(st.T*.31,5)+.6*n1(st.T*.8,6)];
     const px=[mouse[0]*-26+hand[0]*3,mouse[1]*-14+hand[1]*2.4-drift,0];c.cam=cam;
-    tops.push([i,cl,clip]);win(cl[0],cl[1],cl[2],cl[3]);WN=cl;set({ox:G.ox,oy:G.oy,u:G.u,cam,par:px,ctr:[500,560],clip,sp:null,focus:null,pl:[],exp:1,sa:.42});
+    tops.push([i,cl,clip]);win(cl[0],cl[1],cl[2],cl[3]);WN=cl;set({ox:G.ox,oy:G.oy,u:G.u,cam,par:px,ctr:[500,560],clip,sp:null,focus:null,pl:[],exp:1,sa:.30});
     st.scene=i;st.ga=1;atA=TX.c0;atB=TX['c'+(i===0?1:i===8?7:i)]||null;
     Sc[i](c);flush();st.focus=null;st.clip=[0,0,0];
   }
   gl.disable(gl.SCISSOR_TEST);win(0,0,W,bot);set({ox:G.ox,oy:G.oy,u:G.u,cam:[0,0,0],par:[0,0,0],ctr:[500,560],clip:[0,0,0],sp:null,pl:[]});atB=TX.c1;if(Sc.fx)Sc.fx(P);flush();
-  // phim: tối góc, hạt mịn
-  const vg=lerp(.20,.34,DARK(P));set({ox:0,oy:0,u:1,cam:[0,0,0],par:[0,0,0],ctr:[0,0]});fx('film',[0,0,W,bot],[[W*.5,bot*.48,W*.62,bot*.66],[.55,1.9,vg,0],[.038,max(1,st.dpr*.9),24,0],[.10,.03,.01,0]]);
   gl.disable(gl.SCISSOR_TEST)}
-const DK=[.9,.1,1,.35,.2,1,.15,.7,.8],DARK=P=>{const a=clamp(P-.0,0,8),i=min(7,Math.floor(a));return lerp(DK[i],DK[i+1],ss(seg(a-i,.8,1)))};
 
 /* ---------- vùng chạm trong suốt: giữ đúng thẻ thuyết minh, dê Mùi, bàn phím ---------- */
 const LBL={nong:'Người trồng quất',hu:'Hũ mứt dán tem',noi:'Nồi mứt cuối năm',the3:'Ba điều Lành giữ khi đóng hộp',hop:'Hộp giấy gói tay',xe:'Xe về xưởng Lành',gio5:'Giỏ tre đan tay',nan:'Nan tre',phieu:'Phiếu kiểm và dấu son',gio7:'Mở giỏ Tết'};
@@ -80,12 +77,12 @@ PH.frame=(P,t,dt,inJ)=>{if(thuoc&&inJ)doNhip(t);if(!PH.ready||dead)return;if(!in
   try{size();draw(P)}catch(e){if(++err>2||!gl||gl.isContextLost()){dead=true;off();cv.style.opacity='0';return}console.warn(e);return}
   if(PH.phase===0){PH.phase=1;fadeT=performance.now();cv.style.transition='opacity .7s ease-out';void cv.offsetWidth;cv.style.opacity='1';if(manual)fadeT-=9e3}
   if(PH.phase===1&&performance.now()-fadeT>720){PH.phase=2;PH.on=true;document.documentElement.classList.add('phim-on');hitBox.hidden=false}
-  if(PH.phase===2){layHits(P);const rl=P>=5.98&&P<7?'dark':'light';if(stage.dataset.rail!==rl)stage.dataset.rail=rl;const sr=st.artB?(P>4.70&&P<5.12&&A.gateOn(P)?'gate':'1'):'0';if(stage.dataset.sheet!==sr)stage.dataset.sheet=sr;inkTop(P)}
+  if(PH.phase===2){layHits(P);const rl=P>.8&&P<2.98||P>=3.98&&P<7.84?'dark':'light';if(stage.dataset.rail!==rl)stage.dataset.rail=rl;const sr=st.artB?(P>4.70&&P<5.12&&A.gateOn(P)?'gate':'1'):'0';if(stage.dataset.sheet!==sr)stage.dataset.sheet=sr;inkTop(P)}
   // dựng sẵn các hiệu ứng của những cảnh sau, mỗi khung hình một cái, để lúc chuyển cảnh không khựng
   if(PH.phase===2&&warmQ.length&&dt<40)warm([warmQ.shift()]);
   // máy yếu: hạ độ nét trước, vẫn chậm thì trả về bản 2D nhẹ
   if(!manual&&PH.phase===2&&!document.hidden)pace(dt)};
-const warmQ=['paper','foil','sky','rays','haze','steam','wall','beam','floor','flame','jam','gobo','lacquer','vong','vien','film','flat'];
+const warmQ=['paper','trong','glow','sky','rays','haze','steam','wall','beam','floor','flame','jam','gobo','lacquer','vong','vien','flat'];
 // giữ nhịp hình: hạ nét trước, vẫn quá chậm mới trả về bản 2D. Pin yếu hay chế độ tiết kiệm pin khoá 30 hình/giây thì không tính là máy yếu
 let huge=0,bad=0,calm=0,tries=0,t2=0,cap=0,steady=0,probe=0,pq=1,pc=0,ps=0,sum=0,cnt=0;
 function pace(dt){

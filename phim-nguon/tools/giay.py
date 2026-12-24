@@ -34,10 +34,19 @@ def blur(m,s):
         k=max(2,int(s/4)); h,w=m.shape[:2]; sm=cv2.resize(m,(max(1,w//k),max(1,h//k)),interpolation=cv2.INTER_AREA); sm=cv2.GaussianBlur(sm,(0,0),s/k,borderType=cv2.BORDER_CONSTANT); return cv2.resize(sm,(w,h),interpolation=cv2.INTER_LINEAR)
     return cv2.GaussianBlur(m,(0,0),s,borderType=cv2.BORDER_CONSTANT)
 
+# ---------- độ mềm chung của cả bộ hình (bản 2: sáng, mềm, ít bóng, ít gắt) ----------
+BONG=1.0      # đậm của bóng giữa các mảnh giấy
+VIEN=.16      # vệt sáng mép giấy
+VIEN2=.07     # vệt tối mép giấy
+CUON=.50      # khối cong trong tờ giấy
+LIFT=.36      # nâng các mảng quá tối lên màu nâu ấm
+def lift(c):
+    l=(c*np.float32([.2126,.7152,.0722])).sum(-1,keepdims=True); k=np.clip(1-l/.40,0,1)**1.35*LIFT
+    return c+(np.float32([.66,.47,.37])-c)*k
 class Sp:
     """Một hình (sprite). box: khung theo toạ độ cảnh; S: điểm ảnh trên một đơn vị cảnh; L: hướng ánh sáng đi (bóng ngả theo hướng này)."""
     def __init__(s,box,S=1.8,L=(.55,.84),tint=(.34,.17,.15),sh=.5,seed=1):
-        s.box=box; s.S=S; n=math.hypot(*L); s.L=(L[0]/n,L[1]/n); s.tint=np.float32(tint); s.sh=sh
+        s.box=box; s.S=S; n=math.hypot(*L); s.L=(L[0]/n,L[1]/n); s.tint=np.float32(tint)*.62+np.float32([.36,.31,.28]); s.sh=sh
         s.W=int(math.ceil((box[2]-box[0])*S)); s.Hh=int(math.ceil((box[3]-box[1])*S))
         s.C=np.zeros((s.Hh,s.W,3),np.float32); s.A=np.zeros((s.Hh,s.W),np.float32); s.r=np.random.default_rng(seed)
     def px(s,x,y): return (x-s.box[0])*s.S,(y-s.box[1])*s.S
@@ -48,26 +57,26 @@ class Sp:
         if m is None or rc is None: return
         x0,y0,x1,y1=rc; S=s.S; C=s.C[y0:y1,x0:x1]; A=s.A[y0:y1,x0:x1]; h,w=m.shape
         if h==0 or w==0: return
-        col=np.broadcast_to(np.float32(col),(h,w,3)).copy() if np.ndim(col)==1 else np.float32(col).copy()
-        k=s.sh if sh is None else sh; Lx,Ly=s.L
+        col=np.broadcast_to(np.float32(col),(h,w,3)).copy() if np.ndim(col)==1 else np.nan_to_num(np.float32(col))   # sin(pi) âm rất nhỏ mũ lẻ sinh điểm hỏng, thành vạch đen
+        k=s.sh if sh is None else sh; Lx,Ly=s.L; col=lift(col)
         if t>0 and k>0:
             # bóng gần (sát mép) và bóng xa (mềm)
-            o1=t*.9*S; a=blur(shift(m,Lx*o1,Ly*o1),max(.5,t*.55*S*soft)); o2=t*2.4*S; b=blur(shift(m,Lx*o2,Ly*o2),max(.8,t*1.9*S*soft))
-            q=np.clip(a*.62*k+b*.55*k,0,.86)*(1-m)
+            o1=t*.7*S; a=blur(shift(m,Lx*o1,Ly*o1),max(1.0,t*1.25*S*soft)); o2=t*2.1*S; b=blur(shift(m,Lx*o2,Ly*o2),max(2.0,t*3.6*S*soft))
+            q=np.clip((a*.36+b*.62)*k*BONG,0,.52)*(1-m)
             C*= (1-q[...,None]*(1-s.tint))
         # sắc độ trong tờ giấy
-        f=1+mott*tilecrop(MOT,h,w,int(s.r.integers(1024)),int(s.r.integers(1024)))
+        f=1+mott*.6*tilecrop(MOT,h,w,int(s.r.integers(1024)),int(s.r.integers(1024)))
         if curl and t>0:
             g=blur(m,cw*S*.5); gx=cv2.Sobel(g,cv2.CV_32F,1,0,ksize=3)/8; gy=cv2.Sobel(g,cv2.CV_32F,0,1,ksize=3)/8
-            f=f*(1+np.clip((gx*Lx+gy*Ly)*cw*S*curl*5,-.28,.28))
+            f=f*(1+np.clip((gx*Lx+gy*Ly)*cw*S*curl*5*CUON,-.13,.15))
         if mat=='wood': f=f*wood(h,w,S,ang,s.r)
         elif mat=='bamboo': f=f*wood(h,w,S,ang,s.r,fine=1.7,amp=.6)
         elif mat=='cloth': f=f*cloth(h,w,S,s.r)
         elif mat=='metal': f=f*metal(h,w,S,ang,s.r)
         col*=f[...,None]
         if edge and t>0:
-            e=max(.8,min(1.5,t*.55*S)); hl=np.clip(m-shift(m,Lx*e,Ly*e),0,1); dk=np.clip(m-shift(m,-Lx*e,-Ly*e),0,1)
-            col+=(hl*edge*.42)[...,None]*(np.float32([1,.97,.9])-col*.6); col*=(1-dk*edge*.42)[...,None]
+            e=max(.8,min(1.5,t*.55*S)); hl=blur(np.clip(m-shift(m,Lx*e,Ly*e),0,1),.7); dk=blur(np.clip(m-shift(m,-Lx*e,-Ly*e),0,1),.7)
+            col+=(hl*edge*VIEN)[...,None]*(np.float32([1,.97,.9])-col*.6); col*=(1-dk*edge*VIEN2)[...,None]
         m3=(m*op)[...,None]; C*=1-m3; C+=np.clip(col,0,1.3)*m3; A*=1-m*op; A+=m*op
     # phun màu/ánh sáng: không có độ dày
     def spray(s,rgb,a,rc):
@@ -97,16 +106,22 @@ class Sp:
             bA=blur(ww,r); bC=blur(acc,r); ok=(bA>1e-3)&~filled; res[ok]=(bC[ok]/bA[ok][:,None]); filled|=ok
         k=np.clip((A-.35)/.3,0,1)[...,None]; return np.clip(rgb*k+res*(1-k),0,1),A
 
+def olap(W,H,S,P,nen,**k):
+    """ô vân lặp vẽ dư lề P rồi cắt phần giữa: viên gạch, cánh hoa nằm vắt qua mép ô không còn vết ghép. W*S, H*S, P*S phải là số nguyên"""
+    for v in (W,H,P): assert abs(v*S-round(v*S))<1e-6,(v,S)
+    sp=Sp((-P,-P,W+P,H+P),S,**k); sp.C[:]=srgb(nen); sp.A[:]=1; sp._o=(round(P*S),round(W*S),round(H*S)); return sp
+def cato(sp):
+    a,w,h=sp._o; return sp.C[a:a+h,a:a+w]
 def wood(h,w,S,ang,r,fine=1.,amp=1.):
     """vân gỗ: nhiễu kéo dài theo thớ"""
     n=int(math.hypot(h,w))+4; L=int(max(8,n/ max(1,(46*S/fine))));  T=int(max(24,n/max(1.2,1.7*S/fine)))
     g=r.standard_normal((T,L)).astype(np.float32); a=cv2.resize(g,(n,n),interpolation=cv2.INTER_CUBIC)
     g2=r.standard_normal((max(6,T//6),max(4,L//2))).astype(np.float32); b=cv2.resize(g2,(n,n),interpolation=cv2.INTER_CUBIC)
-    v=1+amp*(.045*np.clip(a,-2.2,2.2)+.06*np.clip(b,-2,2)); M=cv2.getRotationMatrix2D((n/2,n/2),-ang,1); M[0,2]+=w/2-n/2; M[1,2]+=h/2-n/2
+    v=1+amp*(.026*np.clip(a,-2.2,2.2)+.042*np.clip(b,-2,2)); M=cv2.getRotationMatrix2D((n/2,n/2),-ang,1); M[0,2]+=w/2-n/2; M[1,2]+=h/2-n/2
     return cv2.warpAffine(v,M,(w,h),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
 def cloth(h,w,S,r):
     y,x=np.mgrid[0:h,0:w].astype(np.float32); p=2.2*S/1.8*2
-    return 1+.018*np.sin(x*2*math.pi/p)+.018*np.sin(y*2*math.pi/p)
+    return 1+.009*np.sin(x*2*math.pi/p)+.009*np.sin(y*2*math.pi/p)
 def metal(h,w,S,ang,r): return wood(h,w,S,ang,r,fine=2.6,amp=.45)
 
 # ---------- lấy mảnh vẽ từ bản đang chạy ----------
@@ -158,7 +173,7 @@ def raster(sp,p,M=None,style=None,pad=10):
     if im.shape[0]!=h or im.shape[1]!=w: im=cv2.resize(im,(w,h))
     return im,rc
 AIR=('g-shade','g-down','g-glow','g-fire','p-ruong')
-def place(sp,ps,M=None,rule=None,tk=1.):
+def place(sp,ps,M=None,rule=None,tk=1.,pha=None):
     """đặt cả nhóm mảnh vào hình. rule(p,i) trả dict tuỳ chọn cho sheet(), None để bỏ qua, hoặc {'air':1} để phun màu"""
     for i,p in enumerate(ps):
         o=dict(rule(p,i) or {}) if rule else {}
@@ -172,6 +187,7 @@ def place(sp,ps,M=None,rule=None,tk=1.):
             o.pop('col',None); rgb=im[...,:3]
             if not air: # loang màu ra mép để không bị viền tối
                 w=(im[...,3]>.5).astype(np.float32); bw=blur(w,1.5); bc=blur(rgb*w[...,None],1.5); rgb=np.where((w<1)[...,None]&(bw>1e-3)[...,None],bc/np.maximum(bw,1e-3)[...,None],rgb)
+        if pha is not None: rgb=np.float32(rgb)*(1-pha[1])+srgb(pha[0])*pha[1]   # pha sáng màu gốc
         if air: sp.spray(rgb,a,rc); continue
         b=bbox(p,M); mn=min(b[2]-b[0],b[3]-b[1]); sw=0
         if p['s'].get('stroke') and not p['s'].get('fill'):
