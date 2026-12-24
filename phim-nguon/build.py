@@ -64,7 +64,7 @@ CSS2='''
 .k3-nen i{position:absolute;left:-7%%;top:-5%%;width:114%%;height:49%%;background:url(%(bong)s) 50%% 0/100%% 100%% no-repeat;opacity:.5;transform-origin:72%% -30%%}
 .kp.tex::after{display:none}
 .k3-leaf::before{content:"";position:absolute;inset:-60px;background:url(%(la-l)s) 0 0/100%% 100%% no-repeat}
-.k3-bsh{width:600px;height:330px;transform:translate3d(0,-1px,4px) rotateX(90deg) translate(-272px,-140px);background:radial-gradient(closest-side at 45%% 43%%,rgba(26,12,5,.80),rgba(26,12,5,.58) 48%%,rgba(26,12,5,.22) 76%%,rgba(30,14,6,0)),radial-gradient(closest-side at 56%% 58%%,rgba(30,14,6,.30),rgba(30,14,6,0))}
+.k3-bsh{width:600px;height:330px;transform:translate3d(0,-.5px,4px) rotateX(90deg) translate(-272px,-140px);background:radial-gradient(closest-side at 45%% 43%%,rgba(26,12,5,.80),rgba(26,12,5,.58) 48%%,rgba(26,12,5,.22) 76%%,rgba(30,14,6,0)),radial-gradient(closest-side at 56%% 58%%,rgba(30,14,6,.30),rgba(30,14,6,0))}
 /* bóng của từng hộp trước giờ không hiện vì thẻ nằm kiểu chữ, nay đặt lại cho đúng */
 .k3-ish{position:absolute;left:0;top:0;display:block;transform-origin:0 0;pointer-events:none;background:radial-gradient(closest-side at 53%% 54%%,rgba(26,12,5,.86),rgba(26,12,5,.66) 52%%,rgba(26,12,5,.30) 72%%,rgba(26,12,5,.09) 88%%,rgba(26,12,5,0))}
 .kp-chips li{background:rgba(255,250,238,.62)}

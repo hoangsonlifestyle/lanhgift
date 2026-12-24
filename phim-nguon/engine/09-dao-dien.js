@@ -10,8 +10,10 @@ function actives(P){const L=[];for(let i=0;i<9;i++){const tau=P-i;let on;if(i===
     if(on&&i>1&&i<8){if(tau<W_){const t=seg(tau,-W_,W_),ty=TT[i];if(ty==='gate'&&t<.49||ty==='seal'&&t<.1)on=false}if(tau>1-W_){const t=seg(tau,1-W_,1+W_),ty=TT[i+1];if(ty==='gate'&&t>.52||ty==='seal'&&t>.93||ty==='end'&&t>.99)on=false}}
     if(on)L.push(i)}return L}
 const okScene=i=>!!Sc[i]&&(NEED[i]||[]).every(k=>tex(k).ok);
-function preload(P){const c=clamp(Math.round(P),0,8),o=[...Array(9).keys()].sort((a,b)=>abs(a-c-.2)-abs(b-c-.2));for(const i of o){if(!Sc[i])continue;const l=NEED[i].filter(k=>!TX[k]);if(l.length){l.forEach(tex);return}if(!okScene(i))return}
-  if(big)for(const i of o.slice(5))(NEED[i]||[]).forEach(k=>{if(k!=='c0'&&!o.slice(0,5).some(j=>(NEED[j]||[]).includes(k)))dropT(k)})}
+// nạp trước các cảnh gần nhất; máy tính (ảnh lớn) chỉ giữ 6 cảnh quanh chỗ đang xem để nhẹ bộ nhớ hình
+function preload(P){const c=clamp(Math.round(P),0,8),o=[...Array(9).keys()].sort((a,b)=>abs(a-c-.2)-abs(b-c-.2)).filter(i=>Sc[i]);
+  for(const i of big?o.slice(0,5):o){const l=NEED[i].filter(k=>!TX[k]);if(l.length){l.forEach(tex);return}if(!okScene(i))return}
+  if(big){const giu=new Set(o.slice(0,6).flatMap(i=>NEED[i]).concat(NEEDQ));for(const i of o.slice(6))NEED[i].forEach(k=>{if(!giu.has(k))dropT(k)})}}
 function dropT(k){const o=TX[k];if(o&&o.ok){gl.deleteTexture(o.t);delete TX[k];delete TX[nmOf(k)]}}
 
 function size(el){el=el||stage;const W=el.clientWidth,H=el.clientHeight,cap=A.mobile?2:2,mpx=A.mobile?1.5e6:3.4e6;let d=min(window.devicePixelRatio||1,cap)*qual;d=min(d,Math.sqrt(mpx/(W*H)));d=max(d,.6);
@@ -81,12 +83,15 @@ PH.frame=(P,t,dt,inJ)=>{if(!PH.ready||dead)return;if(!inJ){PH.live=false;if(CT&&
   // máy yếu: hạ độ nét trước, vẫn chậm thì trả về bản 2D nhẹ
   if(!manual&&PH.phase===2&&!document.hidden)pace(dt)};
 const warmQ=['paper','foil','sky','rays','haze','steam','wall','beam','floor','flame','jam','gobo','lacquer','vong','vien','film','flat'];
-let huge=0,bad=0,calm=0,tries=0,t2=0;
+// giữ nhịp hình: hạ nét trước, vẫn quá chậm mới trả về bản 2D. Pin yếu hay chế độ tiết kiệm pin khoá 30 hình/giây thì không tính là máy yếu
+let huge=0,bad=0,calm=0,tries=0,t2=0,cap=0,steady=0,probe=0,pq=1,pc=0,ps=0,sum=0,cnt=0;
 function pace(dt){
-  const now=performance.now();if(!t2)t2=now;if(now-t2<1400||loading){slow=huge=0;return}   // lúc mới mở trang, ảnh còn đang tải thì chưa vội kết luận máy yếu
+  const now=performance.now();if(!t2)t2=now;if(now-t2<1400||loading){slow=huge=steady=0;return}   // lúc mới mở, ảnh còn đang tải thì chưa vội kết luận
+  if(probe===1){pc++;ps+=dt;if(pc>26){probe=2;if(ps/pc>29){cap=1;qual=pq}else qual=.8;slow=0}return}
+  if(dt>29&&dt<38)steady++;else steady=0;if(!probe&&steady>20){probe=1;pq=qual;qual=.55;return}
+  if(dt>=60){if(++huge<5)return;huge=0;slow=99;sum+=dt*27;cnt+=27}else{huge=0;if(dt>(cap?42:24)){slow++;fast=0;sum+=dt;cnt++}else if(++fast>30)slow=max(0,slow-1)}
   if(dt<19)calm++;else if(dt>24)calm=0;if(calm>260&&qual<1&&tries<2){calm=0;tries++;qual=min(1,qual*1.25)}
-  if(dt>=60){if(++huge<5)return;huge=0;slow=99}else{huge=0;if(dt>24){slow++;fast=0}else if(++fast>30)slow=max(0,slow-1)}
-  if(slow>26){slow=0;if(qual>.52)qual=max(.5,qual*.8);else if(++bad>3){dead=true;off();cv.style.transition='opacity .4s';cv.style.opacity='0';A.redraw()}}}
+  if(slow>26){const av=sum/max(1,cnt);slow=sum=cnt=0;if(qual>.52)qual=max(.5,qual*.8);else if(av>42&&++bad>3){dead=true;off();cv.style.transition='opacity .4s';cv.style.opacity='0';A.redraw()}}}
 PH.busy=()=>PH.ready&&!dead&&PH.live!==false;
 PH.debug={st,set:(T)=>{manual=true;st.T=T},all:()=>{for(let i=0;i<9;i++)(NEED[i]||[]).forEach(tex)},okAll:()=>[...Array(9).keys()].map(okScene),nd:()=>nDraw,F:()=>F,big:v=>{big=v},hits:()=>hits.map(h=>h[0]),qual:()=>[qual,st.dpr],TX};
 function start(){
