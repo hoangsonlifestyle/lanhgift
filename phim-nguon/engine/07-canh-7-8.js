@@ -45,7 +45,7 @@ Sc[7]=c=>{
   shade(944,876,54,8,.7);spr('bc7',X(940,872,0,.9),{g:12,r:.9});spr('bc7',X(1012,884,0,.8),{g:12,r:.9});
   // người tặng, người nhận, giỏ quà
   star_(c,true);
-  const gx=(eo(seg(tau,-W_,W_*1.2))-1)*640,bx=K(u,[.5,0],[.72,34,eio]),by=K(u,[.5,0],[.61,-12,eo],[.72,0,eio]),br=.45*sin(T*1.3),rp=eo(seg(u,.12,.4)),rv=seg(u,.12,.22),wk=gx<-4?abs(sin(gx*.045))*5:0;
+  const gx=(eo(seg(tau,-W_,W_*1.2))-1)*640,bx=K(u,[.5,0],[.72,34,eio]),by=K(u,[.5,0],[.61,-12,eo],[.72,0,eio])-6*nang('gio7'),br=.45*sin(T*1.3),rp=eo(seg(u,.12,.4)),rv=seg(u,.12,.22),wk=gx<-4?abs(sin(gx*.045))*5:0;
   const CV=hex('#FFF6E8',1.22),VG=hex('#F6BC4A'),MG=mm(X(gx,-wk),X(262,816,K(u,[.72,0],[.88,5,eio],[1,3,eio])+br,1.02,1.02));
   if(gl_>0){dot(500+bx,560+by,300*gs,hex('#FFC25A'),.42*gl_);fx('rays',[-300,-240,1600,1600],[[500+bx,560+by,2.2,420],[.48,.78,0,0],hex('#FFD27A').concat(.44*gl_),[-1.2,-.9,0,-1]])}
   shade(262+gx,820,76,10,.7);spr('na',soi(MG,818,.6),{...rf,c:[.9,.75,.66]});
@@ -69,15 +69,12 @@ Sc[7]=c=>{
 // viền son loang: mép giấy sáng ánh kim khi cảnh Tết mở ra từ dấu son
 function vienSon(r){const G=A.G;set({ox:0,oy:0,u:1,cam:[0,0,0],par:[0,0,0],ctr:[0,0],clip:[0,0,0]});const q=r+70;fx('vien',[G.st.x-q,G.st.y-q,2*q,2*q],[[r,0,0,0],[...hex('#FFD27A'),0]])}
 
-/* ---------- 8: màn kết. MÙI bay về giữa mặt trống, vàng rơi ---------- */
+/* ---------- 8: màn kết. Chỉ nền đỏ trống đồng và chữ MÙI, cánh mai rơi ---------- */
 NEED[8]=['c0','c7','trong'];
 Sc[8]=c=>{
   const {P}=c,G=A.G,T=st.T,W=st.W,H=st.H;if(P<A.E1-.012)return;const mn=min(W,H),cx=G.C8.x,cy=G.C8.y;
   const L=[cx+W*.22*sin(T*.23-1.5)+A.m[0]*W*.06,cy-mn*.18*cos(T*.3)+A.m[1]*H*.05,mn*.34,mn*.64];nenTrong(cx,cy,G.R8,A.rot8(P)+T*.25,L,1+.03*n1(T*3));
   const p=seg(P,A.E1-.02,A.E1+.10),u=mn/1000;put([1,0,0,.62,cx+18*u,cy+44*u],[-300*u,-300*u,600*u,600*u],UR0,0,1,0,2,.55,[.10,0,0],0,0,0,0,0,0,0,0,0);
-  // pháo hoa giấy vàng nở hai bên chữ
-  if(p>0)for(let b=0;b<4;b++){const cyc=3.6,q=T/cyc+b*.27,id=Math.floor(q),t=(q-id)*1.45;if(t>1)continue;const sd=(id+b)%2?1:-1,bx=cx+sd*W*(.20+.26*rnd(id*7+b)),by=H*(.12+.34*rnd(id*7+b+31)),Rr=mn*(.15+.11*rnd(id+b*3)),col=hex(['#FFD27A','#FFB45A','#FFF0C0'][(id+b)%3],1.5),N=st.low?18:30,e=eo(t),fa=(1-t)*(1-t)*p,w=u*1.0;
-    dot(bx,by,Rr*(.6+e),col,.30*fa);for(let i=0;i<N;i++){const a=(i+.5*rnd(id+i))/N*TAU,r=Rr*e*(.62+.38*rnd(id*3+i)),g=70*w*t*t,x=bx+cos(a)*r,y=by+sin(a)*r+g,r0=r*lerp(.35,.80,t),x0=bx+cos(a)*r0,y0=by+sin(a)*r0+g*.7;vach(x0,y0,x,y,2.2*w*(1.2-t),col,fa*.75);dot(x,y,9*w*(1.2-t),col,fa*(.7+.3*sin(T*24+i*3)))}}
   // cánh mai và giấy vàng rơi
   st.ox=(W-1000*u)/2;st.oy=H-1000*u;st.u=u;flush();touch();st.artB=0;petals(st.low?18:40,.95*p,{v:1.2,blur:1.2});motes(st.low?16:36,[(-W/u+1000)/2,0,W/u,1000],hex('#FFD890'),.7*p,{r:3.4,d:1});
 };

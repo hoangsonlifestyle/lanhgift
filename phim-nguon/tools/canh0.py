@@ -14,6 +14,8 @@ def build():
     for i in range(3): sp=reg(f'q{i+1}',Sp((-30,-32,30,30),2.0,L=L0)); quat(sp,0,0,26,seed=20+i,kind=('chin','hong','chin')[i],pores=.8)
     # lá quất
     for i,(c,bd) in enumerate([('#3F7F45',6),('#5E9A4A',-7),('#2F6A3C',3)]): sp=reg(f'l{i+1}',Sp((-6,-34,112,34),2.0,L=L0)); m,rc=sp.draw(lambda c_:(c_.set_line_width(3),c_.move_to(-4,0),c_.line_to(10,0),c_.stroke()),(-5,-3,11,3)); sp.sheet(m,srgb('#5A3A1C'),rc,t=.6,curl=0); leaf(sp,5,0,0,100,42,c,bend=bd,t=1.1,fold=.15)
+    # thẻ dấu tích trên giỏ: dùng ở bàn kiểm, trước cửa nhà và phần Đặt quà
+    ps=prims(sym='the'); sp=reg('the',Sp(bounds(ps,pad=6),2.0,L=L0)); place(sp,ps,rule=lambda p,i:{'t':1.6,'curl':.06} if i==1 else {'t':.6,'curl':.05,'cw':2})
     ps=prims(sym='matroi',at=['0.1','0.2','0.3','0.4']); sp=reg('sun',Sp((-84,-84,84,84),2.0,L=L0,sh=.35,tint=(.62,.30,.06))); place(sp,ps,tk=1.3)
     # hoa mai, nụ, cánh
     for i in range(3): sp=reg(f'm{i+1}',Sp((-42,-42,42,42),1.9,L=L0,sh=.55)); mai(sp,0,0,37,rot=.4*i,seed=30+i)

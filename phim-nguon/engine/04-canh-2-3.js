@@ -24,7 +24,7 @@ Sc[2]=c=>{
   spr('cs',M1,{d:.4,g:9,r:.4,sa:.7});dot(214,328,330,hex('#FFCF86'),.20,{d:.4});
   // kệ, hũ mứt, tỏi ớt đung đưa
   spr('to',X(700,356,3.2*sin(T*.9),1,1),{d:D,g:10});spr('ot',X(744,356,-4*sin(T*1.1+1),1,1),{d:D,g:10});spr('mo',X(0,0,2.6*sin(T*.8+2),1,1,820,358),{d:D,g:10});spr('to',X(900,356,3*sin(T*.85+4),1,1),{d:D,g:10});spr('ot',X(944,356,4*sin(T*1.05+3),1,1),{d:D,g:10});
-  spr('ke',M1,{d:D,g:16,r:.7});const hv=HOV.hhu?-6:0;['h1','h2','h3'].forEach((k,i)=>spr(k,X(0,hv*(1+.3*i)),{d:D,g:12,r:.9,t:.25,c:[1.12,1.08,1.0]}));hit('hu','hot',673,220,248,126,D);
+  spr('ke',M1,{d:D,g:16,r:.7});const hv=-6*nang('hu');['h1','h2','h3'].forEach((k,i)=>spr(k,X(0,hv*(1+.3*i)),{d:D,g:12,r:.9,t:.25,c:[1.12,1.08,1.0]}));hit('hu','hot',673,220,248,126,D);
   // luồng nắng xiên, bụi bay
   fx('beam',[60,190,800,650],[[.135,.36,.193,.60],[.34,.55,.55,5.5],hex('#FFE0A2').concat(.44)],{d:.5});
   motes(low?14:34,[120,200,640,560],hex('#FFE6B0'),.62,{r:2.6,d:.7,up:.4});
@@ -40,7 +40,7 @@ Sc[2]=c=>{
   fx('flame',[340,672,320,154],[[.86,0,0,0],[1.0,.34,.05,0],[1.0,.62,.10,0],[1.0,.90,.52,0]],{a:.96});
   spr('cu',M1,{g:6,e:.18,c:[1.1,1,1]});spr('kg',M1,{g:5,r:.6});
   // chảo đồng, mứt sánh
-  dot(500,706,330,hex('#FF9A3C'),.13*f*(.5+.5*cook));spr('nb',M1,{g:14,sa:.5,r:.6,t:.5});
+  dot(500,706,330,hex('#FF9A3C'),(.13*(.5+.5*cook)+.16*nang('noi'))*f);spr('nb',M1,{g:14,sa:.5,r:.6,t:.5});
   const spl=seg(u,.065,.24),JM=[[...hex('#9E3604'),0],[...hex('#F2951A'),0],[...hex('#FFCB6E',.92),0],[6.2,spl>0&&spl<1?eo(spl):0,lerp(.78,1.12,cook)*(.94+.08*f),0]],JR=[298,677,404,55];fx('jam',JR,JM);
   star_(c,true);
   // trái quất từ vườn rơi xuống
@@ -86,7 +86,7 @@ Sc[3]=c=>{
   // dây treo, ba thẻ, đèn lồng, dây pháo
   const D=.44,ry=x=>{const t=(x+600)/2200;return (1-t)*(1-t)*150+2*t*(1-t)*250+t*t*150};
   for(let x=Math.floor((v[0]-100)/110)*110;x<v[2]+110;x+=110)if(x>-1600&&x<2600){const a=Math.atan2(ry(x+110)-ry(x),110)*180/PI;spr('dy',X(x,ry(x),a),{d:D,g:16})}
-  [['te1',250,198],['te2',500,202],['te3',750,198]].forEach(([k,x,y],i)=>{const a=sin(P*11+i*1.7)*3.5+1.7*sin(T*1.15+i*1.3)+(HOV.hthe3?3*sin(T*5+i):0);spr(k,X(0,0,a,1,1,x,y),{d:D,g:30,r:1,t:.5})});hit('the3','hot',166,206,686,126,D);
+  [['te1',250,198],['te2',500,202],['te3',750,198]].forEach(([k,x,y],i)=>{const a=sin(P*11+i*1.7)*3.5+1.7*sin(T*1.15+i*1.3)+3*nang('the3')*sin(T*5+i);spr(k,X(0,-6*nang('the3'),a,1,1,x,y),{d:D,g:30,r:1,t:.5})});hit('the3','hot',166,206,686,126,D);
   const la=2.2*sin(T*.9);dayTreo(960,-40,.5,[.62,.36,.07],2.7);spr('dl',mm(X(960,-40,la),X(0,0,0,.9)),{d:.5,g:34,e:.22,r:.9,c:[1.12,1.05,1]});dot(960+la*-1.6,58,120,hex('#FFB45A'),.32,{d:.5});
   spr('ph',mm(X(48,160,-1.8*sin(T*1.1+1)),X(0,0,0,.9)),{d:.5,g:26,r:.8});
   // nắng cửa sổ và bóng lá tre lay trên tường
@@ -104,7 +104,7 @@ Sc[3]=c=>{
   const BM=X(500,730+lift,tilt);
   if(lift>-60)spr('hop',soi(X(500,730-lift*.4),731),{...rf,a:closed?.34*(1+lift/110):.0001});
   if(!closed)spr('hb',soi(M1,731),{...rf,a:.34});
-  shade(504,733,150*(1+lift/420),9,.72*(1+lift/170));
+  {const nh=nang('hop');if(nh>0)dot(500,640,250,hex('#FFF1C8'),.24*nh)}shade(504,733,150*(1+lift/420),9,.72*(1+lift/170));
   if(!closed)spr('ha',M1,{g:8,r:.7});
   // ba lát mứt rơi vào hộp
   star_(c,true);const B=[[444,640,-20],[556,640,24],[500,630,0]];

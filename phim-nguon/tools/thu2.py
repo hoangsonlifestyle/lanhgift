@@ -29,14 +29,16 @@ async def tuongtac(p,mode):
     for P,ids in ((1.5,['nong']),(2.5,['hu','noi']),(3.4,['the3','hop']),(4.32,['xe']),(5.5,['gio5','nan']),(6.5,['phieu']),(7.6,['gio7'])):
         await go(pg,P)
         for k in ids:
-            r=await pg.evaluate("k=>{const e=document.querySelector('.ph-hit.hot[data-info=\"'+k+'\"]');if(!e||e.hidden)return null;const q=e.querySelector('.ph-pin').getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2,t=document.elementFromPoint(x,y);return [x,y,e===t||e.contains(t),t&&t.className]}",k)
+            r=await pg.evaluate("k=>{const e=document.querySelector('.ph-hit.hot[data-info=\"'+k+'\"]');if(!e||e.hidden)return null;const q=e.getBoundingClientRect(),D={nong:[.45,.35],xe:[.3,.45],noi:[.7,.5],the3:[.12,.5],nan:[.5,.3],gio5:[.5,.6]}[k]||[.5,.5],x=Math.min(innerWidth-12,Math.max(12,q.left+q.width*D[0])),y=q.top+q.height*D[1],t=document.elementFromPoint(x,y);return [x,y,e===t||e.contains(t),t&&t.className]}",k)
             if not r: chk(f'the {k} hien',False,str(P)); continue
             if mode=='mob': await pg.touchscreen.tap(r[0],r[1])
             else: await pg.mouse.click(r[0],r[1])
             await pg.wait_for_timeout(420); s=await pg.evaluate("()=>{const i=document.querySelector('.info'),q=i.getBoundingClientRect();return [i.hidden,i.querySelector('.info__ttl').textContent,getComputedStyle(i).opacity,Math.round(q.left),Math.round(q.top),Math.round(q.right),Math.round(q.bottom)]}")
             w,h=(390,844) if mode=='mob' else (1440,900); chk(f'the {k} mo',s[0] is False and s[1]!='' and s[3]>=0 and s[5]<=w and s[4]>=0 and s[6]<=h,[s[1],s[3:],r[2],r[3]] if not(s[0] is False and s[1]) or s[3]<0 or s[5]>w else s[1]); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
             chk(f'the {k} dong bang Esc',await pg.evaluate("()=>!document.querySelector('.info').classList.contains('on')&&!document.querySelector('.hot.on')"))
+    chk('khong co dau + tren hinh',await pg.evaluate("()=>!document.querySelector('.ph-hit .pin,.ph-pin')"))
     if mode=='desk':
+        await go(pg,2.5); q=await pg.evaluate("()=>{const q=document.querySelector('.ph-hit.hot[data-info=hu]').getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2]}"); await pg.mouse.move(600,300); await pg.wait_for_timeout(300); await pg.mouse.move(q[0],q[1],steps=4); await pg.wait_for_timeout(500); chk('re chuot vao la hien the',await pg.evaluate("()=>document.querySelector('.info').classList.contains('on')&&document.querySelector('.info__ttl').textContent.includes('tem')")); await pg.mouse.move(300,120,steps=3); await pg.wait_for_timeout(900); chk('roi chuot la an the',await pg.evaluate("()=>!document.querySelector('.info').classList.contains('on')"))
         await go(pg,2.5); await pg.evaluate("()=>document.querySelector('.ph-hit.hot[data-info=noi]').focus()"); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(400); chk('ban phim mo the',await pg.evaluate("()=>!document.querySelector('.info').hidden")); await pg.keyboard.press('Escape')
     # phan Dat qua
     await pg.evaluate("()=>document.querySelector('#dat-qua').scrollIntoView()"); 

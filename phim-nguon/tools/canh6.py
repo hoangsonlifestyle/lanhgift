@@ -34,7 +34,6 @@ def build():
     # kính lúp
     sp=reg('kl',Sp((-96,-96,158,158),1.9,L=L6)); a=math.radians(45); m,rc=sp.poly([(52,66),(66,52),(143,127),(146,140),(138,148),(126,145)]); h,w=m.shape; Y,X=np.mgrid[0:h,0:w].astype(np.float32); v=((X+rc[0])/sp.S-96-(Y+rc[1])/sp.S+96)/14; sp.sheet(m,srgb('#5A2F1A')*(.60+.75*np.exp(-((v-.3)/.45)**2))[...,None],rc,t=2.8,curl=.05,cw=4); m,rc=sp.draw(lambda c:(c.set_line_width(13),c.arc(0,0,78,0,7),c.stroke()),(-86,-86,86,86)); h,w=m.shape; Y,X=np.mgrid[0:h,0:w].astype(np.float32); an=np.arctan2(Y+rc[1]-96*sp.S,X+rc[0]-96*sp.S); q=np.hypot(Y+rc[1]-96*sp.S,X+rc[0]-96*sp.S)/sp.S-78; sp.sheet(m,srgb('#C99A3C')*(.55+.55*np.exp(-((q+1.5)/3)**2)+.55*np.exp(-((np.abs(np.angle(np.exp(1j*(an+2.2)))))/.5)**2)*np.exp(-((q+1)/2.4)**2)+.25*np.exp(-((np.abs(np.angle(np.exp(1j*(an-.9)))))/.4)**2))[...,None].astype(np.float32),rc,t=2.8,curl=.04,cw=3,edge=.7)
     # thẻ kiểm treo quai
-    ps=prims(sym='the'); sp=reg('the',Sp(bounds(ps,pad=6),2.0,L=L6)); place(sp,ps,rule=lambda p,i:{'t':1.6,'curl':.06} if i==1 else {'t':.6,'curl':.05,'cw':2})
     # cây tre: mép cảnh
     sp=reg('tr6e',Sp((-10,-60,166,1100),1.2,L=L6))
     from canh5 import cyl

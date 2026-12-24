@@ -5,6 +5,8 @@ const HOP={},HOV={};        // dê nhảy, vật đang được chỉ vào
 const hits=[];              // vùng chạm của khung hình hiện tại
 const hit=(id,kind,x,y,w,h,d=1)=>{hits.push([id,kind,x,y,w,h,d])};
 const W_=.16;
+// vật đang được chỉ vào (hoặc đang mở thẻ) nhấc lên nhẹ, 0 đến 1. Không có dấu + trên hình, đúng như bản 2D đã chốt
+const LF={};const nang=id=>{const e=hitEls[id],t=HOV['h'+id]||e&&e.on&&e.el.classList.contains('on')?1:0;let v=LF[id]||0;v+=(t-v)*(1-Math.exp(-(st.dt||16)/95));return LF[id]=abs(t-v)<.004?t:v};
 const gust=(p=0)=>.62+.38*sin(st.T*.31+p)+.22*sin(st.T*.83+p*2);           // gió lúc mạnh lúc nhẹ
 // ốp một dải lặp theo chiều ngang cho kín khung
 function tileX(nm,PW,d,y=0,o={}){const v=vis(d,30),a=Math.floor(v[0]/PW),f=F[nm];if(!f)return;if(o.g)for(let k=a;k*PW<v[2];k++){const M=X(k*PW,y-o.g*.9);put(M,f[1],f[2],f[0]===0?0:1,d,(o.b||0)+max(1.4,o.g*.42),1,o.sa===undefined?st.sa:o.sa,st.sc,0,0,0,0,0,0,0,0,0)}for(let k=a;k*PW<v[2];k++)spr(nm,X(k*PW,y),{...o,d,g:0,r:0})}
@@ -102,7 +104,7 @@ Sc[1]=c=>{
   spr('r2',M1,{g:6,r:.7});
   goat(1,420,818,.95);
   // người trồng quất: bước đi có nhịp, đứng thở nhẹ
-  {const st0=walk>0&&walk<1,sw=st0?sin(w*30):0,x=lerp(-210,0,w),bob=st0?-abs(cos(w*30))*4.5:0,br=sin(T*1.5)*.9,lean=st0?1.6:.5*sin(T*.7),B=X(x,bob);
+  {const st0=walk>0&&walk<1,sw=st0?sin(w*30):0,x=lerp(-210,0,w),bob=st0?-abs(cos(w*30))*4.5:0,br=sin(T*1.5)*.9,lean=st0?1.6:.5*sin(T*.7),B=X(x,bob-6*nang('nong'));
    shade(242+x,819,70,9,.5);spr('f4',mm(B,X(0,0,sw*17,1,1,224,744)),{g:3,r:.6});spr('f5',mm(B,X(0,0,-sw*17,1,1,248,744)),{g:3,r:.6});
    const Q=mm(B,X(0,0,lean,1,1,236,750));spr('f1',mm(Q,X(0,0,0,1,1+br*.0025,236,752)),{g:12,r:1.1});const lk=K(u,[.42,0],[.56,-7,eio],[.8,-7],[.9,5,eio]);spr('f2',mm(Q,X(0,-br*.8,lk*.6+1.2*sin(T*.8),1,1,236,548)),{g:8,r:1.2});
    spr('f3',mm(Q,X(0,-br*.6,(st0?sw*2.2:1.1*sin(T*1.1)),1,1,258,560)),{g:9,r:1.0});hit('nong','hot',164+x,424,220,400)}

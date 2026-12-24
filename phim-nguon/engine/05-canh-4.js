@@ -48,7 +48,7 @@ Sc[4]=c=>{
   if(c.edge!==null){star_(c,true);tru4(c.edge)}
 };
 function xeLang(P,xc,dx,xt,dv,run,mv,bob,hot){const T=st.T,rot=(xt+dv)/60*57.2958;star_({cam:[0,0,0]},true);
-  const Q=X(dx,0,0,1.2,1.2,535,800);dai('xb',Q,802,{s:.9,k:.22,a:.34,b:5});dai('hop',X(500+dx,620),802,{s:.9,k:.22,a:.30,b:6});
+  if(hot)bob-=6*nang('xe');const Q=X(dx,0,0,1.2,1.2,535,800);dai('xb',Q,802,{s:.9,k:.22,a:.34,b:5});dai('hop',X(500+dx,620),802,{s:.9,k:.22,a:.30,b:6});
   xeTai(dx,bob,rot,()=>spr('hop',X(500+dx,620+bob,.35*sin(T*11)*mv),{g:12,r:1.1,t:.9}),{sd:.6,wind:1+mv*2.4});
   if(mv>.01)for(let i=0;i<(st.low?10:20);i++){const s=rnd(i+500),t=(T*(.32+.25*s)+s*9)%1,x=250+dx-t*(520+260*s),y=806-t*(60+90*rnd(i+530))+6*sin(T*2+i);dot(x,y,(22+t*92)*(.7+.5*s),hex('#FFD9A6'),(1-t)*(1-t)*.34*mv*min(1,t*5),{add:.35})}
   khoi(dx,mv,hex('#FFF0DC'),.9);dot(908+dx,652+bob,64,hex('#FFE9A8'),.5);dot(908+dx,652+bob,16,hex('#FFFBE8',1.3),.9);

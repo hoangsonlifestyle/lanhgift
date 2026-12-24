@@ -50,12 +50,11 @@ const DK=[.9,.1,1,.35,.2,1,.15,.7,.8],DARK=P=>{const a=clamp(P-.0,0,8),i=min(7,M
 const LBL={nong:'Người trồng quất',hu:'Hũ mứt dán tem',noi:'Nồi mứt cuối năm',the3:'Ba điều Lành giữ khi đóng hộp',hop:'Hộp giấy gói tay',xe:'Xe về xưởng Lành',gio5:'Giỏ tre đan tay',nan:'Nan tre',phieu:'Phiếu kiểm và dấu son',gio7:'Mở giỏ Tết'};
 function mkHit(id,kind){const src=kind==='goat'?document.querySelector('.goat[data-g="'+id.slice(1)+'"]'):document.querySelector('.hot[data-info="'+id+'"]');const b=document.createElement('div');b.className='ph-hit '+(kind==='goat'?'goat':'hot');b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-label',(src&&src.getAttribute('aria-label'))||LBL[id]||'Chú dê Mùi');
   if(kind==='goat'){b.dataset.g=id.slice(1);b.innerHTML='<span class="gh"></span>';const go=e=>{e.stopPropagation();HOP[b.dataset.g]=st.T;A.hitGoat(b)};b.addEventListener('click',go);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}})}
-  else{b.dataset.info=id;b.innerHTML='<span class="pin ph-pin" aria-hidden="true"></span>'}
+  else b.dataset.info=id;
   const k=kind==='goat'?id:'h'+id;b.addEventListener('pointerenter',()=>{HOV[k]=1});b.addEventListener('pointerleave',()=>{HOV[k]=0});b.addEventListener('focus',()=>{HOV[k]=1});b.addEventListener('blur',()=>{HOV[k]=0});hitBox.appendChild(b);return hitEls[id]={el:b,on:false}}
-const PIN={nong:[.52,.40],hu:[.5,.2],noi:[.5,.55],the3:[.335,.45],hop:[.74,.45],xe:[.30,.42],gio5:[.5,.5],nan:[.4,.3],phieu:[.5,.12],gio7:[.5,.62]};
 function layHits(P){const seen={},G=A.G;for(const [id,kind,x,y,w,h,d] of hits){if(P<1.1)break;const a=scr2(x,y,d),b=scr2(x+w,y+h,d);if((a[0]+b[0])/2<-8||(a[0]+b[0])/2>st.W+8||a[1]>(st.artB||st.H)-6||b[1]<4)continue;const tau=P-Math.floor(P);if(kind==='hot'&&(tau<W_*.8||tau>1-W_*.8))continue;seen[id]=1;const o=hitEls[id]||mkHit(id,kind);
     const s='translate('+a[0].toFixed(1)+'px,'+a[1].toFixed(1)+'px)',ww=(b[0]-a[0]).toFixed(1)+'px',hh=(b[1]-a[1]).toFixed(1)+'px';if(o.s!==s){o.s=s;o.el.style.transform=s}if(o.w!==ww){o.w=ww;o.el.style.width=ww}if(o.h!==hh){o.h=hh;o.el.style.height=hh}
-    if(kind==='hot'){const q=PIN[id]||[.5,.5],w0=b[0]-a[0],px=clamp(a[0]+q[0]*w0,24,st.W-24)-a[0],k=(px/w0*100).toFixed(1)+'%';if(o.p!==k){o.p=k;o.el.firstChild.style.left=k;o.el.firstChild.style.top=q[1]*100+'%'}}if(!o.on){o.on=true;o.el.hidden=false}}
+    if(!o.on){o.on=true;o.el.hidden=false}}
   for(const id in hitEls){const o=hitEls[id];if(o.on&&!seen[id]){o.on=false;o.el.hidden=true}}}
 let camHit=null;const scr2=(x,y,d)=>{const G=A.G,s=1;return [G.ox+x*G.u,G.oy+y*G.u]};
 
@@ -72,7 +71,11 @@ PH.take=P=>{ // kịch bản cuộn hỏi: khung này phim giấy lo hết đư�
   if(!ok&&PH.phase){PH.phase=0;cv.style.transition='none';cv.style.opacity='0';off()}
   return PH.phase===2&&ok};
 function off(){document.documentElement.classList.remove('phim-on');PH.on=false;if(hitBox)hitBox.hidden=true}
-PH.frame=(P,t,dt,inJ)=>{if(!PH.ready||dead)return;if(!inJ){PH.live=false;if(CT&&CT.vis)ctaBat();return}PH.live=true;if(CT&&CT.on)ctaTat();
+// thước đo nhịp hình trên máy thật: thêm ?do=1 vào địa chỉ, bình thường không hiện gì
+const thuoc=/[?&]do=1/.test(location.search);let dm=null,df=[],dt_=0;
+function doNhip(t){if(!dm){dm=document.createElement('div');dm.setAttribute('aria-hidden','true');dm.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;padding:6px 9px;border-radius:8px;background:rgba(0,0,0,.74);color:#fff;font:600 12px/1.4 monospace;pointer-events:none;white-space:pre';document.body.appendChild(dm)}
+  if(df.length&&t-df[df.length-1]>400)df=[];df.push(t);if(df.length>90)df.shift();if(t-dt_>500&&df.length>10){dt_=t;const n=df.length-1;let mx=0;for(let i=1;i<=n;i++)mx=max(mx,df[i]-df[i-1]);dm.textContent=(1000*n/(df[n]-df[0])).toFixed(0)+' hình/giây, khung chậm nhất '+mx.toFixed(0)+' ms\n'+(dead?'đã về bản 2D':'độ nét '+(qual*100).toFixed(0)+'%, '+cv.width+'x'+cv.height)}}
+PH.frame=(P,t,dt,inJ)=>{if(thuoc&&inJ)doNhip(t);if(!PH.ready||dead)return;if(!inJ){PH.live=false;if(CT&&CT.vis)ctaBat();return}PH.live=true;if(CT&&CT.on)ctaTat();
   if(!manual)st.T+=min(dt,50)/1000;st.dt=dt;preload(P);if(!want&&!actives(P).every(okScene))return;want=true;
   try{size();draw(P)}catch(e){if(++err>2||!gl||gl.isContextLost()){dead=true;off();cv.style.opacity='0';return}console.warn(e);return}
   if(PH.phase===0){PH.phase=1;fadeT=performance.now();cv.style.transition='opacity .7s ease-out';void cv.offsetWidth;cv.style.opacity='1';if(manual)fadeT-=9e3}

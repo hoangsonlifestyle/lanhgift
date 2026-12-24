@@ -35,12 +35,6 @@ html.phim-on .bar:not(.is-solid)[data-lg=light] .bar__logo{color:var(--giay)}htm
 .ph-hit .gh{display:block;width:100%;height:100%}
 .ph-hit.goat.hop .gh,.ph-hit.goat:hover .gh{animation:none;transform:none}
 .ph-hit:focus-visible{box-shadow:0 0 0 3px #F4B223;border-radius:18px}
-.ph-pin,.hot .ph-pin,.hot:hover .ph-pin,.hot.on .ph-pin{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(255,253,246,.94);transform:none;box-shadow:0 0 0 1.5px var(--do),0 6px 14px rgba(43,10,5,.34)}
-.ph-pin::before,.ph-pin::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:2.4px;margin:-1.2px 0 0 -5.5px;border-radius:2px;background:var(--do)}
-.ph-pin::after{transform:rotate(90deg)}
-.hot:hover .ph-pin,.hot.on .ph-pin,.hot:focus-visible .ph-pin{background:var(--vang)}
-.ph-hit .ph-pin{animation:phpin 2.8s ease-in-out infinite}
-@keyframes phpin{0%,100%{box-shadow:0 0 0 1.5px var(--do),0 6px 14px rgba(43,10,5,.34),0 0 0 0 rgba(255,243,196,.75)}55%{box-shadow:0 0 0 1.5px var(--do),0 6px 14px rgba(43,10,5,.34),0 0 0 13px rgba(255,243,196,0)}}
 '''
 i=h.index('</style>',4704); h=h[:i]+CSS+h[i:]
 # ---- ảnh, máy dựng hình ----
