@@ -1,7 +1,7 @@
 /* Lành Quản lý · tab Chiến dịch (07/12/2026, bản vẽ Sơn duyệt): Theo dõi, Kế hoạch, Giá cost, Hàng và kho, Lịch việc.
    Sơn chỉ ghi đơn, ghi chi, nhận hàng; mọi số ở đây tự tính. Repo công khai: không ghi giá vốn hay kế hoạch thật vào mã nguồn. */
 window.LanhCD=K=>{'use strict';
-const {esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,S,dcls}=K;
+const {esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,S,dcls,ft,DEMO}=K;
 const D=()=>K.data(),ERR={money:'Số tiền chưa đúng, VD 200000 hoặc 200k.'};
 const SUBS=[['theo-doi','Theo dõi'],['ke-hoach','Kế hoạch'],['gia-cost','Giá cost'],['kho','Hàng và kho'],['viec','Lịch việc'],['lich','Calendar'],['cai-dat','Vốn, cài đặt']];
 const CHOT=['da-xac-nhan','dang-giao','da-giao','da-nhan-tien'];
@@ -9,7 +9,8 @@ const KIND=[['mut','Hũ mứt'],['hang','Hàng khác'],['baobi','Bao bì']],KN=O
 const KC={mut:'var(--do)',hang:'var(--kim)',baobi:'var(--la)',ban:'#7A6656'};
 const AREAS=['Hàng','Facebook','Email','TikTok','Trực tiếp','Nội dung','Web','Kế hoạch'];
 const AC={'Hàng':'var(--kim)','Facebook':'var(--xanh)','Email':'var(--la)','TikTok':'var(--muc)','Trực tiếp':'var(--do)','Nội dung':'#8C5A9C','Web':'#2F8F8B','Kế hoạch':'#A8937A'};
-const IC={clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',lines:'<path d="M5 7h14M5 12h14M5 17h9"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flag:'<path d="M5.5 21V4M5.5 4.5h11.5l-2.2 3.7 2.2 3.8H5.5"/>',user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-3.6 3.4-5.6 7-5.6s6.3 2 7 5.6"/>',find:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/>',moon:'<path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z"/>',chl:'<path d="M14.5 6l-6 6 6 6"/>',chr:'<path d="M9.5 6l6 6-6 6"/>'};
+const IC={clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',lines:'<path d="M5 7h14M5 12h14M5 17h9"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flag:'<path d="M5.5 21V4M5.5 4.5h11.5l-2.2 3.7 2.2 3.8H5.5"/>',user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-3.6 3.4-5.6 7-5.6s6.3 2 7 5.6"/>',find:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/>',moon:'<path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z"/>',chl:'<path d="M14.5 6l-6 6 6 6"/>',chr:'<path d="M9.5 6l6 6-6 6"/>',
+  gcal:'<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9.2 15.2l2 2 3.8-4"/>',cho:'<path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/>',out:'<path d="M14 5h5v5M19 5l-8.5 8.5M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V9a1.5 1.5 0 0 1 1.5-1.5h4"/>'};
 const dn=s=>Math.round(Date.parse(s+'T00:00:00+07:00')/864e5),dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
 const days=(a,b)=>dn(b)-dn(a),k1=n=>Math.round(n/1000)+'k',r1000=n=>Math.round(n/100)*100;
 const name=(c,code)=>((c.sets||[]).find(s=>s.code===code)||{}).name||code,listPrice=(c,code)=>((c.sets||[]).find(s=>s.code===code)||{}).price||0;
@@ -456,7 +457,7 @@ function taskCard(x,t){
   const st=stOf(x),late=st!=='done'&&x.due&&x.due<t,soon=st!=='done'&&x.due&&!late&&days(t,x.due)<=2;
   return `<article class="bv__c${st==='done'?' is-done':''}" data-card="${x.id}"><i class="bv__l" style="background:${AC[x.area]||'#A8937A'}" aria-hidden="true"></i>
     <div class="bv__r"><label class="bv__k"><input type="checkbox" ${cd('tick',x.id)}${st==='done'?' checked':''} aria-label="Xong: ${esc(x.name)}"></label><button type="button" class="bv__n" ${cd('task',x.id)}>${esc(x.name)}</button></div>
-    <div class="bv__m">${x.due?`<span class="bv__d${late?' is-late':soon?' is-soon':''}">${P(IC.clock,14)}${dm(x.due)}${late?' · quá hạn':''}</span>`:''}${x.assignee?`<span class="bv__p" title="Người thực hiện">${P(IC.user,14)}${esc(x.assignee)}</span>`:''}${x.note?`<span title="Có ghi chú">${P(IC.lines,14)}</span>`:''}<span class="bv__a">${esc(x.area||'')}</span></div></article>`;
+    <div class="bv__m">${x.due?`<span class="bv__d${late?' is-late':soon?' is-soon':''}">${P(IC.clock,14)}${dm(x.due)}${late?' · quá hạn':''}</span>`:''}${x.assignee?`<span class="bv__p" title="Người thực hiện">${P(IC.user,14)}${esc(x.assignee)}</span>`:''}${x.note?`<span title="Có ghi chú">${P(IC.lines,14)}</span>`:''}${gvMark(x)}<span class="bv__a">${esc(x.area||'')}</span></div></article>`;
 }
 function rTasks(c){
   const A=D().tasks.filter(t=>t.campaign_id===c.id),t=today(),done=A.filter(x=>stOf(x)==='done'),open=A.filter(x=>stOf(x)!=='done'),p=plan(c),ars=AREAS.filter(a=>A.some(x=>x.area===a));
@@ -465,8 +466,8 @@ function rTasks(c){
   const keys=p?[[p.start,'mở bán'],...(p.waves||[]).map(w=>[w.by,'chốt đợt '+w.n]),[p.provCut,'hạn đi tỉnh'],[p.cityCut||p.end,'hạn nội thành']].filter(a=>a[0]).sort((a,b)=>a[0].localeCompare(b[0])):[];
   const col=([k,n])=>{const X=inCol(L,k);return `<section class="bv__col" data-col="${k}" aria-label="${n}"><div class="bv__h"><h3>${n}</h3><span class="bv__q">${X.length}</span></div>
     <div class="bv__list">${X.map(x=>taskCard(x,t)).join('')}${X.length?'':`<p class="bv__e">${k==='todo'?'Chưa có việc':'Kéo thẻ vào đây'}</p>`}</div>
-    ${S.add===k?`<form class="bv__f" data-addform="${k}"><textarea class="in" rows="2" maxlength="120" placeholder="Nhập tên việc" aria-label="Tên việc mới"></textarea><div class="acts"><button type="submit" class="b b--do b--sm">Thêm thẻ</button><button type="button" class="b b--g b--sm" ${cd('addx')}>Đóng</button></div></form>`:`<button type="button" class="bv__add" ${cd('add',k)}>${P(I.plus,16)}Thêm thẻ</button>`}</section>`};
-  return `<section class="cd"><div class="hd"><div><h3>${A.length?`${done.length} trên ${A.length} việc đã xong`:'Chưa có việc'}</h3>${late||nx?`<p class="s">${late?`<b class="neg">${late} việc quá hạn.</b> `:''}${nx?`Sắp tới: ${esc(nx.name)}, hạn ${dm(nx.due)}`:''}</p>`:''}</div><button type="button" class="b b--do b--sm" ${cd('task')}>${P(I.plus,16)}Thêm việc</button></div>${A.length?tbar(done.length/A.length*100,'var(--la)'):''}${keys.length?`<div class="leg" style="gap:6px 20px">${keys.map(a=>`<span><b class="num">${dm(a[0])}</b> ${a[1]}</span>`).join('')}</div>`:''}</section>
+    ${S.add===k?`<form class="bv__f" data-addform="${k}"><textarea class="in" rows="2" maxlength="120" placeholder="Nhập tên việc" aria-label="Tên việc mới"></textarea>${k==='done'?'':`<label class="bv__fd"><span>Hạn</span><input class="in" type="date" value="${esc(S.addd==null?t:S.addd)}"></label>`}<div class="acts"><button type="submit" class="b b--do b--sm">Thêm thẻ</button><button type="button" class="b b--g b--sm" ${cd('addx')}>Đóng</button></div></form>`:`<button type="button" class="bv__add" ${cd('add',k)}>${P(I.plus,16)}Thêm thẻ</button>`}</section>`};
+  return `<section class="cd"><div class="hd"><div><h3>${A.length?`${done.length} trên ${A.length} việc đã xong`:'Chưa có việc'}</h3>${late||nx?`<p class="s">${late?`<b class="neg">${late} việc quá hạn.</b> `:''}${nx?`Sắp tới: ${esc(nx.name)}, hạn ${dm(nx.due)}`:''}</p>`:''}</div><button type="button" class="b b--do b--sm" ${cd('task')}>${P(I.plus,16)}Thêm việc</button></div>${A.length?tbar(done.length/A.length*100,'var(--la)'):''}${keys.length?`<div class="leg" style="gap:6px 20px">${keys.map(a=>`<span><b class="num">${dm(a[0])}</b> ${a[1]}</span>`).join('')}</div>`:''}${gvBar('viec')}</section>
   ${ars.length>1?`<div class="chips bv__chips" role="group" aria-label="Lọc theo mảng"><button type="button" class="chip" ${cd('tf','')} aria-pressed="${!S.tf}">Tất cả</button>${ars.map(a=>`<button type="button" class="chip" ${cd('tf',a)} aria-pressed="${S.tf===a}"><span class="bv__dot" style="background:${AC[a]}"></span>${a}</button>`).join('')}</div>`:''}
   <div class="bv" id="bv">${COLS.map(col).join('')}</div>`;
 }
@@ -535,9 +536,9 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-addform]'
 document.addEventListener('click',e=>{if(noClick&&Date.now()-noClick<350&&e.target.closest&&e.target.closest('#bv')){e.preventDefault();e.stopPropagation()}noClick=0},true);
 function addFocus(){const x=document.querySelector('[data-addform] textarea');if(x){x.focus({preventScroll:true});x.scrollIntoView({block:'nearest',inline:'nearest'})}}
 async function addCard(f){
-  const c=K.camp(),x=f.querySelector('textarea'),nm=x.value.trim().replace(/\s+/g,' '),k=f.dataset.addform;if(!c)return;if(nm.length<2)return x.focus();
-  x.value='';x.disabled=true;
-  try{await save('task',null,{campaign_id:c.id,name:nm,status:k,area:S.tf||''});addFocus()}catch(e){x.disabled=false;x.value=nm;toast(errText(e))}
+  const c=K.camp(),x=f.querySelector('textarea'),nm=x.value.trim().replace(/\s+/g,' '),k=f.dataset.addform,dd=f.querySelector('input[type=date]');if(!c)return;if(nm.length<2)return x.focus();
+  x.value='';x.disabled=true;if(dd)S.addd=dd.value;
+  try{await save('task',null,{campaign_id:c.id,name:nm,status:k,area:S.tf||'',due:dd?dd.value:''});addFocus()}catch(e){x.disabled=false;x.value=nm;toast(errText(e))}
 }
 
 /* ---------------- hộp nhập ---------------- */
@@ -1028,10 +1029,11 @@ function rCal(c){
   return `<section class="cd cal">
     <div class="cal__hd"><div class="cal__nav"><button type="button" class="cal__ar2" ${cd('calm')} data-v="-1" aria-label="Xem ${nm(-1)}">${P(IC.chl,20)}</button><h3>Tháng ${m+1}/${y}</h3><button type="button" class="cal__ar2" ${cd('calm')} data-v="1" aria-label="Xem ${nm(1)}">${P(IC.chr,20)}</button></div>
       <div class="acts">${ym!==t.slice(0,7)?`<button type="button" class="b b--o b--sm" ${cd('calm')} data-v="0">Về hôm nay</button>`:''}<button type="button" class="b b--do b--sm" ${cd('cday')} data-day="${ym===t.slice(0,7)?t:ym+'-01'}">${P(I.plus,16)}Thêm việc, ghi chú</button></div></div>
+    ${gvCalm()?'':gvBar('lich')}
     ${ld||tet?`<div class="cal__lns">${ld?`<p class="cal__ln">${P(IC.flag,16)}<span>Mở bán <b class="num">${fd(ld[0])}</b>${dd>0?` · còn <b class="num">${dd}</b> ngày`:dd===0?' · <b>hôm nay</b>':` · đã bán được <b class="num">${-dd}</b> ngày`}</span></p>`:''}${tet?`<p class="cal__ln cal__ln--tet">${P(IC.moon,16)}<span>Tết ${AM.year(tet[1])}, mùng 1 là <b class="num">${fd(tet[0])}</b>${td>0?` · còn <b class="num">${td}</b> ngày`:' · <b>hôm nay</b>'}</span></p>`:''}</div>`:''}
     <div class="cal__leg"><span><i class="cal__k cal__k--ban"></i>Mở bán</span><span><i class="cal__k cal__k--moc"></i>Mốc kế hoạch</span><span><i class="cal__k cal__k--task"></i>Việc đến hạn</span><span><i class="cal__k cal__k--note"></i>Ghi chú</span><span><i class="cal__k cal__k--late"></i>Quá hạn</span><span><i class="cal__k cal__k--am"></i>Tết, lịch âm</span><span class="cal__lg2"><b class="cal__amx">13/11</b>ngày âm dưới ngày dương</span></div>
     <div class="cal__g" role="grid" aria-label="Lịch tháng ${m+1}/${y}"><div class="cal__w" role="row">${WD2.map(w=>`<span role="columnheader">${w}</span>`).join('')}</div><div class="cal__b">${Array.from({length:cells},(_,i)=>cell(i)).join('')}</div></div>
-    <p class="xs cal__tip">Bấm vào một ngày để thêm việc đến hạn hoặc ghi chú cần lưu ý. Bấm vào việc, ghi chú để sửa.</p>
+    <p class="xs cal__tip">Bấm vào một ngày để thêm việc đến hạn hoặc ghi chú cần lưu ý. Bấm vào việc, ghi chú để sửa.</p>${gvCalm()?gvBar('lich'):''}
   </section>
   <section class="cd cal__ag"><div class="hd"><h3>Trong tháng ${m+1}</h3><span class="xs">${days.length?days.length+' ngày có mục':''}</span></div>${days.length?`<div class="lst">${ag}</div>`:'<p class="xs">Tháng này chưa có việc, ghi chú hay mốc nào.</p>'}</section>`;
 }
@@ -1063,30 +1065,90 @@ function noteSheet(c,id,o){
       fieldErr(el,'');await busy(s,async()=>{try{await save('note',id||null,{...(id?{}:{campaign_id:c.id}),on_date:d,text:tx});toast('Đã lưu ghi chú');done()}catch(e){fieldErr(el,errText(e))}})})}});
 }
 function taskSheet(c,id,o){
-  o=o||{};const t=id?D().tasks.find(x=>x.id===id):{name:'',due:o.due||today(),area:S.tf||'Hàng',status:'todo',assignee:''};if(!t)return;
+  o=o||{};const t0=id?D().tasks.find(x=>x.id===id):{name:'',due:o.due||today(),area:S.tf||'Hàng',status:'todo',assignee:''};if(!t0)return;
+  const t={...t0},lk=id?gvLink(id):null;
   const ppl=[...new Set(D().tasks.map(x=>x.assignee).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi')).slice(0,8),done=()=>{if(o.after)o.after();else closeSheet()};
   openSheet({key:'task-'+(id||'new'),title:id?'Sửa việc':'Thêm việc',sub:esc(c.name),
     body:`<label class="fl"><span>Việc</span><input class="in" name="name" value="${esc(t.name)}" autocomplete="off" maxlength="120" data-autofocus></label>
       <div class="fl"><label class="fl"><span>Người thực hiện <small>tuỳ chọn</small></span><input class="in" name="who" value="${esc(t.assignee||'')}" maxlength="40" autocomplete="off" placeholder="Tên người làm việc này"></label>${ppl.length?`<div class="chips" data-who>${ppl.map(n=>`<button type="button" class="chip" data-v="${esc(n)}" aria-pressed="${t.assignee===n}">${P(IC.user,14)}${esc(n)}</button>`).join('')}</div>`:''}</div>
       <div class="fl"><span>Cột</span>${seg('tst',stOf(t),COLS)}</div>
-      <label class="fl"><span>Hạn <small>có hạn thì hiện trên Calendar</small></span><input class="in" type="date" name="due" value="${esc(t.due||'')}"></label>
+      <label class="fl"><span>Hạn <small>có hạn thì hiện trên Calendar${gvOn()?' và Google Calendar':''}</small></span><input class="in" type="date" name="due" value="${esc(t.due||'')}"></label>
       <div class="fl"><span>Mảng</span><div class="chips" data-chips>${AREAS.map(a=>`<button type="button" class="chip" data-v="${a}" aria-pressed="${t.area===a}"><span class="bv__dot" style="background:${AC[a]}"></span>${a}</button>`).join('')}</div></div>
-      <label class="fl"><span>Ghi chú</span><textarea class="in" name="note" rows="3" maxlength="1000">${esc(t.note||'')}</textarea></label>`,
+      <label class="fl"><span>Ghi chú</span><textarea class="in" name="note" rows="3" maxlength="8000">${esc(t.note||'')}</textarea></label>
+      ${lk?`<p class="gv__on">${P(IC.gcal,18)}<span>Việc này có trên Google Calendar${t.due?'':', chưa có hạn nên chưa hiện trên lịch'}.</span>${/^https:\/\//.test(lk.web||'')?`<a class="lk" href="${esc(lk.web)}" target="_blank" rel="noopener">Mở</a>`:''}</p>`:''}`,
     foot:`<p class="err" role="alert"></p><button type="button" class="b b--do b--w" data-save>Lưu việc</button>${id?'<button type="button" class="b b--o b--w" data-del>Xoá việc</button>':''}`,
     bind(el){bindSeg(el);const wi=el.querySelector('[name=who]'),wc=el.querySelector('[data-who]');
       if(wc)wi.addEventListener('input',()=>wc.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===wi.value.trim()))));
       el.addEventListener('click',async ev=>{const wh=ev.target.closest('[data-who] .chip');if(wh){const on=wh.getAttribute('aria-pressed')!=='true';wi.value=on?wh.dataset.v:'';wc.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(on&&b===wh)));return}
       const ch=ev.target.closest('[data-chips] .chip');if(ch){el.querySelectorAll('[data-chips] .chip').forEach(b=>b.setAttribute('aria-pressed',String(b===ch)));return}
       const s=ev.target.closest('[data-save]'),x=ev.target.closest('[data-del]');
-      if(x){if(!window.confirm('Xoá việc "'+t.name+'"?'))return;return busy(x,async()=>{try{await save('task-delete',id,{});toast('Đã xoá việc');done()}catch(e){fieldErr(el,errText(e))}})}
+      if(x){if(!window.confirm('Xoá việc "'+t.name+'"?'+(lk?'\nViệc này cũng bị xoá trên Google Calendar.':'')))return;return busy(x,async()=>{try{await save('task-delete',id,{});toast('Đã xoá việc');done()}catch(e){fieldErr(el,errText(e))}})}
       if(!s)return;const nm=el.querySelector('[name=name]').value.trim();if(nm.length<2)return fieldErr(el,'Nhập tên việc.');
       const a=el.querySelector('[data-chips] .chip[aria-pressed="true"]');fieldErr(el,'');
-      await busy(s,async()=>{try{await save('task',id||null,{...(id?{}:{campaign_id:c.id}),name:nm,assignee:wi.value.trim().replace(/\s+/g,' '),due:el.querySelector('[name=due]').value,area:a?a.dataset.v:'',note:el.querySelector('[name=note]').value,status:segVal(el,'tst')});toast('Đã lưu việc');done()}catch(e){fieldErr(el,errText(e))}})})}});
+      const v={name:nm,assignee:wi.value.trim().replace(/\s+/g,' '),due:el.querySelector('[name=due]').value,area:a?a.dataset.v:'',note:el.querySelector('[name=note]').value,status:segVal(el,'tst')};
+      if(id)Object.keys(v).forEach(k=>{const old=k==='status'?stOf(t):t[k]||'',now=k==='note'?v[k].trim():v[k];if(old===now)delete v[k]});
+      if(id&&!Object.keys(v).length)return done();
+      await busy(s,async()=>{try{await save('task',id||null,{...(id?{}:{campaign_id:c.id}),...v});toast('Đã lưu việc');done()}catch(e){fieldErr(el,errText(e))}})})}});
 }
+
+/* ---------------- Google Calendar: đồng bộ hai chiều việc (24/12/2026) ----------------
+   Máy chủ (api/viec.js) so hai bên và chép qua lại. Ở đây chỉ gọi đồng bộ và hiện trạng thái:
+   mở Lịch việc, Calendar thì hỏi Google mỗi 20 giây, tab khác mỗi 2 phút, vừa lưu việc thì đẩy ngay. */
+const GV={run:false,again:null,at:0,err:'',moi:false,ket:[]};
+const gv=()=>D().gviec||null,gvOn=()=>{const g=gv();return !!(g&&g.on)};
+let GL=null;const gvLink=id=>{const g=gv();if(!g||!g.on)return null;if(!GL||GL.k!==g.links)GL={k:g.links,m:new Map((g.links||[]).map(l=>[+l.id,l]))};return GL.m.get(+id)||null};
+const hm=s=>{const f=ft(s);return dayKey(s)===today()?f.slice(6):f};
+// Việc đang mở mà chưa có bên Google
+const gvWait=()=>gvOn()?D().tasks.filter(x=>stOf(x)!=='done'&&!gvLink(x.id)&&(D().campaigns.find(c=>c.id===x.campaign_id)||{}).status!=='settled').length:0;
+const GVE={'het-quyen':['Google đã ngắt quyền. Nối lại để việc tiếp tục đồng bộ, việc cũ không bị trùng.',1],'thieu-quyen':['Google chưa cho sửa Việc cần làm. Nối lại và tick ô quyền đó.',1],
+  'chua-bat-api':['Google Tasks API chưa bật trong Google Cloud. Bật xong bấm Thử lại.',0],'chua-co-chien-dich':['Có việc mới từ Google nhưng chưa có chiến dịch nào đang mở để nhận.',0]};
+const NOI={huy:'Chưa nối: bạn đã đóng màn hình xin quyền của Google.','thieu-quyen':'Chưa nối được: ở màn hình Google cần tick ô cho xem và sửa Việc cần làm.','het-han':'Phiên nối đã hết hạn, bấm nối lại.','chua-cai':'Chưa có mã Google cho phần này trên Vercel. Thêm xong hai mã rồi bấm lại.',loi:'Google báo lỗi khi nối, bấm nối lại.'};
+const gvErr=()=>{const g=gv();return g&&g.on?GV.err||g.err||'':''},gvCalm=()=>gvOn()&&!gvErr();
+function gvMark(x){if(!gvOn()||stOf(x)==='done'&&!gvLink(x.id))return '';const l=gvLink(x.id);
+  return l?`<span class="gv__m" title="Có trên Google Calendar${x.due?'':', chưa có hạn nên chưa hiện trên lịch'}">${P(IC.gcal,15)}</span>`:`<span class="gv__m gv__m--cho" title="Chờ đưa lên Google Calendar">${P(IC.cho,14)}</span>`}
+function gvBar(ve){const g=gv();if(!g)return '';
+  if(!g.on)return `<div class="gv gv--moi" data-gvbar="${ve}"><span class="gv__i">${P(IC.gcal,20)}</span><div class="gv__t"><b>Tạo việc một nơi, có ở cả hai</b><span>Việc trên Google Calendar tự vào đây và ngược lại. Chỉ lấy việc của Lành.</span>${S.gvm?`<span class="neg" role="alert">${esc(NOI[S.gvm]||NOI.loi)}</span>`:''}</div><a class="b b--o b--sm" href="/quan-ly/google?noi=viec&ve=${ve}" data-gvgo>Nối Google Calendar</a></div>`;
+  const e=gvErr(),n=gvWait(),x=GVE[e];
+  if(e)return `<div class="gv gv--loi" data-gvbar="${ve}"><span class="gv__i">${P(IC.gcal,20)}</span><div class="gv__t"><b>Google Calendar chưa đồng bộ được</b><span>${x?x[0]:'Google hoặc mạng đang bận, sẽ tự thử lại.'}${g.ok_at?` Lần gần nhất ${hm(g.ok_at)}.`:''}</span></div>${x&&x[1]?`<a class="b b--o b--sm" href="/quan-ly/google?noi=viec&ve=${ve}" data-gvgo>Nối lại</a>`:`<button type="button" class="b b--o b--sm${GV.run?' is-busy':''}" ${cd('gvnow')}>Thử lại</button>`}</div>`;
+  return `<button type="button" class="gv" data-gvbar="${ve}" ${cd('gv')}><span class="gv__i${GV.run&&GV.show?' is-run':''}">${P(GV.run&&GV.show?IC.cho:IC.gcal,20)}</span><span class="gv__t"><b>Google Calendar</b><span>${GV.run&&GV.show||!g.ok_at?'Đang đồng bộ…':'Đã đồng bộ lúc '+hm(g.ok_at)}${GV.ket.length?` · <b class="warn">${GV.ket.length} việc chưa khớp</b>`:n?` · ${n} việc chờ đưa lên`:''}</span></span>${P(IC.chr,18)}</button>`}
+const gvPaint=()=>document.querySelectorAll('[data-gvbar]').forEach(e=>{const h=gvBar(e.dataset.gvbar);if(h)e.outerHTML=h});
+async function gvCall(body){const r=await fetch('/api/viec',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'upstream');return j}
+// mode: auto (tự cập nhật), push (vừa lưu việc), now (bấm tay, soát đủ). Đang chạy thì xếp thêm một lượt, không chạy chồng
+async function gvSync(mode){
+  if(DEMO||!gvOn())return;
+  if(GV.run){if(mode!=='auto')GV.again=mode==='now'||GV.again==='now'?'now':'push';return}
+  GV.run=true;GV.show=mode!=='auto'||GV.moi;GV.at=Date.now();if(GV.show)gvPaint();let more=false;
+  try{
+    const n0=(gv().links||[]).length,moi=GV.moi,j=await gvCall({action:'sync',mode});GV.err='';if(!j.why)GV.ket=j.stuck||[];GV.moi=false;more=!!j.more;K.touch();
+    const d=D(),del=j.deleted||[];if(j.state)d.gviec=j.state;
+    (j.tasks||[]).forEach(r=>{const i=d.tasks.findIndex(x=>x.id===r.id);if(i>=0)d.tasks[i]=r;else d.tasks.push(r)});
+    if(del.length)d.tasks=d.tasks.filter(x=>!del.some(y=>y.id===x.id));
+    const err=gvErr();
+    if(moi&&!err){const up=Math.max(0,(gv().links||[]).length-n0-(j.added||0));toast('Đã nối Google Calendar'+(up||j.added?': '+[up?up+' việc lên Google':'',j.added?j.added+' việc vào đây':''].filter(Boolean).join(', '):''))}
+    else if(j.added)toast(j.added===1?'Có việc mới từ Google Calendar':'Có '+j.added+' việc mới từ Google Calendar');
+    else if(del.length)toast(del.length===1?'Đã xoá "'+del[0].name+'" theo Google Calendar':'Đã xoá '+del.length+' việc theo Google Calendar');
+    else if(mode==='now'&&!err)toast('Đã đồng bộ với Google Calendar');
+  }catch(e){if(e.message!=='login')GV.err='mang'}
+  if(mode==='now'&&gvErr())toast('Chưa đồng bộ được với Google Calendar');
+  GV.run=false;GV.show=false;const a=GV.again;GV.again=null;render();gvPaint();
+  if(a)gvSync(a);else if(more)gvSync('push');
+}
+function gvSheet(){const g=gv();if(!g||!g.on)return;const open=D().tasks.filter(x=>stOf(x)!=='done'&&gvLink(x.id)).length,li=esc(g.list||'Lành Gift');
+  openSheet({key:'gv',title:'Google Calendar',sub:esc(g.email||''),
+    body:`<div class="note note--la"><span>${P(I.check,18)}</span><span>${g.ok_at?'Đã đồng bộ lúc '+hm(g.ok_at)+'. ':''}${open} việc đang mở có ở cả hai nơi.</span></div>${GV.ket.length?`<div class="note"><span>${P(I.alert,18)}</span><span>Google chưa cho sửa: ${GV.ket.map(x=>'<b>'+esc(x)+'</b>').join(', ')}. Mở việc đó trên Google xem lại, dashboard sẽ tự thử lại.</span></div>`:''}
+      <div class="fl"><span>Tạo việc từ Google Calendar</span><ol class="gv__ol"><li>Chọn <b>Việc cần làm</b>, không chọn Sự kiện.</li><li>Gõ <b>[Lành]</b> ở đầu tên việc, hoặc chọn danh sách <b>${li}</b>.</li></ol><span class="xs">Việc khác trong tài khoản Google này không hiện ở đây và không được lưu.</span></div>
+      <div class="fl"><span>Đồng bộ những gì</span><div class="gv__kv"><b>Hai chiều</b><span>Tên, ngày, ghi chú, đánh dấu xong, xoá việc</span><b>Chỉ ở đây</b><span>Mảng, người thực hiện, cột Đang làm</span><b>Chỉ ở Google</b><span>Giờ hẹn và nhắc nhở</span></div></div>`,
+    foot:`<p class="err" role="alert"></p><button type="button" class="b b--do b--w" data-now>Đồng bộ ngay</button><button type="button" class="b b--o b--w" data-off>Ngắt kết nối</button>`,
+    bind(el){el.addEventListener('click',async ev=>{const n=ev.target.closest('[data-now]'),o=ev.target.closest('[data-off]');
+      if(n){closeSheet();return gvSync('now')}
+      if(!o||!window.confirm('Ngắt kết nối Google Calendar?\nViệc ở hai bên giữ nguyên, chỉ thôi đồng bộ.'))return;
+      await busy(o,async()=>{try{const j=await gvCall({action:'disconnect'});K.touch();D().gviec=j.state;GV.err='';closeSheet();render();toast('Đã ngắt Google Calendar')}catch(e){fieldErr(el,'Chưa ngắt được, thử lại.')}})})}})}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-gvgo]');if(a){a.classList.add('is-busy');setTimeout(()=>a.classList.remove('is-busy'),8000)}});
 
 /* ---------------- sự kiện ---------------- */
 let mv=true;
-function goSub(k){S.sub=k;mv=true;if(S.tab!=='chien-dich')K.setTab('chien-dich');else{K.hash();render();window.scrollTo({top:0})}}
+function goSub(k){S.sub=k;mv=true;if(S.tab!=='chien-dich')K.setTab('chien-dich');else{K.hash();render();window.scrollTo({top:0})}gvTick()}
+const gvTick=()=>{const hot=S.tab==='chien-dich'&&(S.sub==='viec'||S.sub==='lich');if(gvOn()&&!GV.run&&Date.now()-GV.at>(GV.moi?0:hot?18000:110000))gvSync(GV.moi?'now':'auto')};
 // Tìm món ở Hàng và kho: lọc tại chỗ, không vẽ lại trang để ô tìm giữ con trỏ
 function kNone(q,f){const t=(KSF.find(x=>x[0]===f)||[])[1];
   return q.trim()?`Không có món nào khớp "<b>${esc(q)}</b>"${t?` trong mục ${esc(t)}`:''}. Thử tên ngắn hơn, ${t?'bấm Tất cả, ':''}hoặc xoá ô tìm.`:`Không có món nào ở mục ${esc(t||'')}.`}
@@ -1108,13 +1170,13 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-cd]');if(!t)return;const a=t.dataset.cd,id=t.dataset.id!=null?+t.dataset.id:null,c=K.camp();
   if(a==='sub')return goSub(t.dataset.id);
   if(a==='tf'){S.tf=t.dataset.id;return render()}
-  if(a==='add'){S.add=t.dataset.id;render();return addFocus()}
+  if(a==='add'){S.add=t.dataset.id;S.addd=null;render();return addFocus()}
   if(a==='addx'){S.add=null;return render()}
   if(a==='kv'){S.kv=t.dataset.v;return render()}
   if(a==='kf'){const v=t.dataset.v||'';S.kf=S.kf===v?'':v;return kApply()}
   if(a==='calm'){const v=+t.dataset.v,cur=S.calm||today().slice(0,7);if(!v)S.calm=today().slice(0,7);else{const x=new Date(Date.UTC(+cur.slice(0,4),+cur.slice(5,7)-1+v,1));S.calm=x.toISOString().slice(0,7)}return render()}
   if(!c)return;
-  if(a==='item')itemSheet(c,id);else if(a==='mat')matSheet(c,id);else if(a==='matg')matSheet(c,null,{group_id:id||null});else if(a==='grp')grpSheet(c,id);else if(a==='buy')buySheet(c,id!=null?[id]:null);else if(a==='mv')mvSheet(c,id);else if(a==='exlink')buySheet(c,null,{expense:id});else if(a==='co')coSheet(c);else if(a==='jar')jarSheet(c);else if(a==='recv')recvSheet(c);else if(a==='loss')lossSheet(c);else if(a==='recv1')recvOne(c,id);else if(a==='task')taskSheet(c,id);else if(a==='note')noteSheet(c,id);else if(a==='cday')daySheet(c,t.dataset.day);
+  if(a==='item')itemSheet(c,id);else if(a==='mat')matSheet(c,id);else if(a==='matg')matSheet(c,null,{group_id:id||null});else if(a==='grp')grpSheet(c,id);else if(a==='buy')buySheet(c,id!=null?[id]:null);else if(a==='mv')mvSheet(c,id);else if(a==='exlink')buySheet(c,null,{expense:id});else if(a==='co')coSheet(c);else if(a==='jar')jarSheet(c);else if(a==='recv')recvSheet(c);else if(a==='loss')lossSheet(c);else if(a==='recv1')recvOne(c,id);else if(a==='task')taskSheet(c,id);else if(a==='note')noteSheet(c,id);else if(a==='gv')gvSheet();else if(a==='gvnow')gvSync('now');else if(a==='cday')daySheet(c,t.dataset.day);
   else if(a==='scen'){const d=draft(c),s=d.p.scen[id];d.p.sets.forEach(x=>{if(s.t[x.code]!=null)x.target=s.t[x.code]});['ads','ship','content'].forEach(k=>{if(s[k]!=null)d.p[k]=s[k]});d.hu=d.hu0;d.key=id;d.ask=false;render()}
   else if(a==='ask'){draft(c).ask=true;render()}else if(a==='no'){draft(c).ask=false;render()}else if(a==='undo'){S.pl=null;render()}
   else if(a==='ok')planSave(c,t);
@@ -1127,6 +1189,8 @@ document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.rg){
 return {SUBS,subNav,costMini,tier,tierPrice,floor,plan,
   view(c){return ({'theo-doi':rTrack,'ke-hoach':rPlan,'gia-cost':rCost,kho:rStock,viec:rTasks,lich:rCal}[S.sub]||rTrack)(c)},
   moved(){const x=mv;mv=false;return x},
+  // Google Calendar: gọi sau mỗi lượt tải số liệu, sau khi lưu việc, và khi vừa nối xong quay về
+  tick:()=>gvTick(),push:()=>gvSync('push'),noi(k){if(k==='xong'){GV.moi=true;S.gvm=null}else S.gvm=k},
   // Đang kéo thanh ở Kế hoạch thì lượt tự cập nhật 20 giây không vẽ lại màn hình
   // Đang kéo thẻ hoặc đang gõ thẻ mới ở Lịch việc cũng vậy
   busy(){const a=document.activeElement;if(dg&&dg.on)return true;if(S.tab!=='chien-dich'||!a)return false;return S.sub==='ke-hoach'&&a.dataset&&!!a.dataset.rg||S.sub==='viec'&&!!(a.closest&&a.closest('[data-addform]')&&a.value)},

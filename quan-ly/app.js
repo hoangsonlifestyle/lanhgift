@@ -73,9 +73,9 @@ const I={gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h
   check:'<path d="M5 12l5 5 9-10"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
 
 const DEMO=new URLSearchParams(location.search).has('demo');
-let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[],bank:[],plans:[],materials:[],stock_moves:[],tasks:[],groups:[],notes:[]};
+let D={campaigns:[],sources:[],orders:[],expenses:[],capital_requests:[],sync_items:[],sync_runs:[],bank:[],plans:[],materials:[],stock_moves:[],tasks:[],groups:[],notes:[],gviec:null};
 const S={tab:'tong-quan',camp:null,f:'can',q:'',src:'all',sub:'theo-doi',pl:null};
-let seen=new Set(),first=true,timer=0,audio=null,DB=null;
+let seen=new Set(),first=true,timer=0,audio=null,DB=null,mut=0;
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)}
 
@@ -90,7 +90,7 @@ async function api(method,body){
 }
 function upsert(list,row){const i=list.findIndex(x=>x.id===row.id);if(i>=0)list[i]=row;else list.unshift(row);return row}
 async function save(action,id,data){
-  const j=await api('POST',{action,id,data});
+  mut++;const j=await api('POST',{action,id,data});mut++;
   if(action==='order'){upsert(D.orders,j.row);D.orders.sort((a,b)=>b.created_at.localeCompare(a.created_at));seen.add(j.row.id)}
   else if(action==='expense'){upsert(D.expenses,j.row);D.expenses.sort((a,b)=>b.spent_on.localeCompare(a.spent_on)||b.id-a.id)}
   else if(action==='campaign'){upsert(D.campaigns,j.row);D.campaigns.sort((a,b)=>a.id-b.id)}
@@ -100,12 +100,14 @@ async function save(action,id,data){
   else if(action==='capreq-cancel'){const r=D.capital_requests.find(x=>x.id===j.id);if(r)r.status='huy'}
   else if(j.r)CD.merge(j.r);
   render();
+  if(action==='task'||action==='task-delete')CD.push();
   return j.row||j;
 }
 async function load(){
   try{
-    const j=await api('GET');
-    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[],bank:j.bank||[],plans:j.plans||[],materials:j.materials||[],stock_moves:j.stock_moves||[],tasks:j.tasks||[],groups:j.groups||null,notes:j.notes||[]};
+    // Trong lúc tải mà vừa lưu việc hoặc vừa đồng bộ Google thì giữ danh sách việc đang có, bản tải về đã cũ
+    const m0=mut,j=await api('GET');if(mut!==m0&&D.campaigns.length){j.tasks=D.tasks;j.gviec=D.gviec}
+    D={campaigns:j.campaigns||[],sources:j.sources||[],orders:j.orders||[],expenses:j.expenses||[],capital_requests:j.capital_requests||[],sync_items:j.sync_items||[],sync_runs:j.sync_runs||[],bank:j.bank||[],plans:j.plans||[],materials:j.materials||[],stock_moves:j.stock_moves||[],tasks:j.tasks||[],groups:j.groups||null,notes:j.notes||[],gviec:j.gviec||null};
     const fresh=D.orders.filter(o=>!seen.has(o.id));
     if(!first&&fresh.length){const web=fresh.filter(o=>o.origin==='web');if(web.length)alertNew(web)}
     fresh.forEach(o=>{o._new=!first;seen.add(o.id)});first=false;
@@ -113,7 +115,7 @@ async function load(){
     if(S.camp==null||!D.campaigns.some(c=>c.id===S.camp))S.camp=defaultCamp();
     if($('app').hidden)showApp();
     $('sync').textContent=(DEMO?'Bản minh hoạ · ':'')+'Cập nhật '+new Date().toLocaleTimeString('vi-VN',{...tz,hour:'2-digit',minute:'2-digit'});
-    render();
+    render();CD.tick();
     if(pendAct){const a=pendAct;pendAct=null;const c=camp();if(c&&c.status!=='settled')a==='new-order'?newOrderSheet():expSheet(null);else toast('Tạo chiến dịch trước khi ghi.')}
   }catch(e){if(e.message!=='login')$('sync').textContent='Lỗi tải dữ liệu, sẽ thử lại'}
 }
@@ -892,7 +894,9 @@ async function demoApi(method,body){
   return window.LANH_DEMO.handle(DB,method,body);
 }
 
-const CD=window.LanhCD({data:()=>D,camp,setTab,hash:setHash,capSheet:(...a)=>capSheet(...a),S,esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,dcls});
+const CD=window.LanhCD({data:()=>D,camp,setTab,hash:setHash,capSheet:(...a)=>capSheet(...a),S,esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,dcls,ft,DEMO,touch:()=>{mut++}});
+// Vừa nối Google Calendar xong (hoặc bị huỷ, lỗi), Google trả về qua ?noi=
+{const k=new URLSearchParams(location.search).get('noi');if(k){CD.noi(k);history.replaceState(null,'',location.pathname+location.hash)}}
 const h=location.hash.replace('#','');if(TABS.some(([k])=>k===h.split('/')[0])){S.tab=h.split('/')[0];const q=h.split('/')[1];if(q&&CD.SUBS.some(([k])=>k===q))S.sub=q}
 let pendAct=h==='ghi-don'?'new-order':h==='ghi-chi'?'new-exp':null;if(pendAct)history.replaceState(null,'',(DEMO?'?demo=1':location.pathname));
 if(DEMO)$('demo').hidden=false;

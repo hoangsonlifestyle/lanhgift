@@ -27,6 +27,12 @@ trang quản lý gọi các hàm `bo2_*` qua máy chủ Vercel (`/api/bo`), hàm
   `sync_items` (đơn `O:<mã>`, chi `E:<id>` đã sang Sơn Nga: để biết khi huỷ thì Sơn Nga xoá dòng, tiền về lại tài khoản),
   `sync_runs` (300 lượt gần nhất).
 
+- 24/12/2026, đồng bộ Lịch việc với Google Calendar (Google Tasks), nằm ở schema `private` nên API không đọc thẳng được:
+  - `private.gviec`: một dòng, tài khoản Google đang nối, khoá truy cập đã mã hoá (chìa ở Vercel), danh sách "Lành Gift", mốc và lỗi lần gần nhất.
+  - `private.gviec_link`: mỗi việc đã có ở cả hai nơi một dòng; `base` là bản hai bên giống nhau lần trước (`t` tên, `n` ghi chú, `d` hạn, `s` xong).
+  - `campaign_tasks.updated_at`: tự đổi khi sửa tên, hạn, ghi chú, trạng thái; hai bên cùng sửa một mục thì giữ bản sửa sau.
+  - Việc bị xoá, sửa theo Google đều có dòng trong `audit` (`google-create`, `google-update`, `google-delete` giữ nguyên dữ liệu để khôi phục).
+
 ## Hàm
 
 - `place_order(...)`: cổng nhận đơn của trang. Tự tính giá ở máy chủ (Set Sum Vầy 399.000đ, Set Đoàn Viên 599.000đ),
@@ -39,6 +45,9 @@ trang quản lý gọi các hàm `bo2_*` qua máy chủ Vercel (`/api/bo`), hàm
 - 2B: `bo2_capreq_save`, `bo2_capreq_cancel`. `bo2_expense_save` chặn Đã trả khi chiến dịch đã nối không đủ vốn (`no_capital`,
   kèm số còn). `sync_export(khoá, lock)`, `sync_report(khoá, dữ liệu)`: cổng đồng bộ cho Sơn Nga qua `/api/sync`, kiểm khoá
   đồng bộ riêng (`private.settings` lưu SHA-256, khoá gốc chỉ ở biến môi trường của Sơn Nga).
+- `gviec(khoá, lệnh, dữ liệu)`: `state`, `connect`, `disconnect`, `begin` (mở lượt, giữ khoá 60 giây để không chạy chồng), `apply` (áp kết quả
+  trong một giao dịch, mỗi mục một khối riêng). Quy tắc hai chiều nằm ở `api/_viec.js`. Biến môi trường: `GOOGLE_TASKS_CLIENT_ID`,
+  `GOOGLE_TASKS_CLIENT_SECRET` (mã Google chế độ cá nhân, địa chỉ quay về `https://lanhgift.com/quan-ly/google`).
 - `bo_orders`, `bo_set_status`, `bo_set_ship`: dùng cho trang quản lý bản cũ, giữ để không gãy khi chuyển.
 - `ping()`: lịch chạy hằng ngày gọi để dự án miễn phí không bị tạm dừng.
 

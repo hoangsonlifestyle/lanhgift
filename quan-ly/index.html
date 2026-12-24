@@ -530,6 +530,25 @@ button,a,label{touch-action:manipulation}
   .tb--mua th:nth-child(3),.tb--mua td:nth-child(3),.tb--mua th:nth-child(2),.tb--mua td:nth-child(2),.tb--mua th:nth-child(4),.tb--mua td:nth-child(4),.tb--mua th:nth-child(5),.tb--mua td:nth-child(5),.tb--mua th:nth-child(7),.tb--mua td:nth-child(7),.tb--mua th:nth-child(8),.tb--mua td:nth-child(8){display:none}
   .tb--kho th:nth-child(2),.tb--kho td:nth-child(2),.tb--kho th:nth-child(5),.tb--kho td:nth-child(5),.tb--kho th:nth-child(6),.tb--kho td:nth-child(6){display:none}
   .tb--k td:first-child{min-width:112px}.tb--k .pl{width:36px;min-height:36px}.seg--kv{width:100%;order:3}}
+/* Google Calendar: dải trạng thái đồng bộ ở Lịch việc, Calendar (24/12/2026) */
+.gv{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 0 0;border:0;border-top:1px solid var(--vien);background:none;text-align:left;color:var(--muc2)}
+.gv__i{width:36px;height:36px;border-radius:11px;background:var(--xanh-n);color:var(--xanh);display:grid;place-items:center;flex:none}
+.gv__i.is-run svg{animation:rf .8s linear infinite}
+.gv__t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:13.5px;line-height:1.4}
+.gv__t>b{font-size:14px;color:var(--muc)}
+.gv>svg{flex:none;color:var(--nhat);transition:transform .2s ease}
+@media (hover:hover){button.gv:hover>svg{transform:translateX(3px)}}
+.gv--moi,.gv--loi{padding:12px 14px;border:0;border-radius:16px;background:var(--xanh-n)}
+.gv--moi .gv__i{background:#fff}
+.gv--loi{background:var(--kim-n);color:var(--kim-d)}.gv--loi .gv__i{background:#fff;color:var(--kim-d)}.gv--loi .gv__t>b{color:var(--kim-d)}
+.gv__m{color:var(--nhat)}.gv__m--cho{color:var(--kim-d)}
+.gv__on{display:flex;align-items:center;gap:8px;margin:0;font-size:13.5px;color:var(--muc2)}.gv__on svg{flex:none;color:var(--xanh)}.gv__on .lk{margin:-6px 0 -6px auto;padding:10px 4px}
+.gv__ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:14.5px;font-weight:400}
+.gv__kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:14px;font-weight:400}.gv__kv b{white-space:nowrap}
+.note--la{background:var(--la-n);color:var(--la)}
+@media (max-width:560px){.gv--moi,.gv--loi{flex-wrap:wrap}.gv--moi .gv__t,.gv--loi .gv__t{flex:1 1 calc(100% - 48px)}.gv--moi .b,.gv--loi .b{width:100%;min-height:44px}}
+@media (prefers-reduced-motion:reduce){.gv__i.is-run svg{animation:none}.gv>svg{transition:none}}
+.bv__fd{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--muc2)}.bv__fd .in{min-height:44px;flex:1 1 auto;min-width:0}
 /* Lịch việc: bảng cột kéo thả */
 .bv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
 .bv__col{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:20px;background:var(--be);max-height:calc(100dvh - 130px);min-height:150px;transition:box-shadow .15s ease}

@@ -189,7 +189,7 @@ function saveCampaign(db,id,d){
   return clone(c);
 }
 function handle(db,method,body){
-  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,bank:db.bank||[],plans:db.plans,materials:db.materials,stock_moves:db.stock_moves,tasks:db.tasks,groups:db.groups,notes:db.notes||[],at:new Date().toISOString()});
+  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,bank:db.bank||[],plans:db.plans,materials:db.materials,stock_moves:db.stock_moves,tasks:db.tasks,groups:db.groups,notes:db.notes||[],gviec:{on:true,email:'email-minh-hoa@example.com',list:'Lành Gift',ok_at:new Date().toISOString(),err:null,links:db.tasks.filter(t=>t.status!=='done').map(t=>({id:t.id,web:null,g:false}))},at:new Date().toISOString()});
   const b=body||{},id=b.id==null?null:+b.id;
   if(b.action==='order')return {row:saveOrder(db,id,b.data||{})};
   if(b.action==='expense')return {row:saveExpense(db,id,b.data||{})};
