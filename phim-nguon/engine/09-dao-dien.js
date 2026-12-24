@@ -21,7 +21,7 @@ function size(el){el=el||stage;const W=el.clientWidth,H=el.clientHeight,cap=A.mo
 
 function draw(P){
   const G=A.G,L=actives(P),W=st.W,H=st.H;n=0;nDraw=0;hits.length=0;cur=null;touch();
-  gl.disable(gl.SCISSOR_TEST);gl.clearColor(.77,.20,.14,1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.SCISSOR_TEST);gl.clearColor(.71,.157,.11,1);gl.clear(gl.COLOR_BUFFER_BIT);
   const sheetUp=st.mob&&P>=1&&P<7.84;st.artB=sheetUp?G.rT+G.rH+26:0;const bot=sheetUp?min(H,G.rT+G.rH+26):H;
   const mouse=A.m;
   const order=L.includes(0)&&L.includes(1)?[1,0]:L;tops=[];st.roof=undefined;
@@ -36,7 +36,7 @@ function draw(P){
     if(tau>1-W_&&TT[i+1]){const t=seg(tau,1-W_,1+W_),ty=TT[i+1];c.outT=t;if(ty==='down')cam[1]=-G.Hc*eio(t);else if(ty==='pan')cam[0]=-G.Wd*eio(t);else if(ty==='seal')c.sealT=t;else if(ty==='end')c.fade=seg(t,.02,.42)}
     const drift=(clamp(tau,0,1)-.5)*(st.mob?28:38),hand=[1.6*n1(st.T*.35,3)+.7*n1(st.T*.9,4),1.3*n1(st.T*.31,5)+.6*n1(st.T*.8,6)];
     const px=[mouse[0]*-26+hand[0]*3,mouse[1]*-14+hand[1]*2.4-drift,0];c.cam=cam;
-    tops.push([i,cl,clip]);win(cl[0],cl[1],cl[2],cl[3]);WN=cl;set({ox:G.ox,oy:G.oy,u:G.u,cam,par:px,ctr:[500,560],clip,sp:null,focus:null,pl:[],exp:1,sa:.30});
+    tops.push([i,cl,clip]);win(cl[0],cl[1],cl[2],cl[3]);WN=cl;set({ox:G.ox,oy:G.oy,u:G.u,cam,par:px,ctr:[500,560],clip,sp:null,focus:null,pl:[],exp:1,sa:.30,gr:GR[i]});
     st.scene=i;st.ga=1;atA=TX.c0;atB=TX['c'+(i===0?1:i===8?7:i)]||null;
     Sc[i](c);flush();st.focus=null;st.clip=[0,0,0];
   }
@@ -63,26 +63,33 @@ let bar_=null,lgX=0,ctX=0;
 function inkTop(P){if(!bar_){bar_=document.querySelector('.bar')}const a=inkAt(P,st.W<821?st.W*.13:st.W*.075),b=inkAt(P,st.W<821?st.W*.75:st.W*.885);PH.ink=b;if(bar_.dataset.lg!==a)bar_.dataset.lg=a}
 /* ---------- vòng đời ---------- */
 let T0=0,manual=false,fadeT=0,lastDraw=0,err=0;
+// Mở màn liền một hình: trong lúc phim nạp, trang chỉ hiện nền đỏ và chữ (lớp phim-cho). Khung phim đầu tiên đúng bằng nền đỏ đó, rồi mây, mai, trống mới vào.
+// Mạng quá chậm thì bản 2D hiện ra (lớp phim-tre) và đứng yên suốt màn mở đầu, không đổi hình giữa chừng.
+const goc=document.documentElement;let vaoT=-1,vaoM;const vao=()=>vaoM!==undefined?vaoM:manual||vaoT<0?1:clamp((st.T-vaoT)/2.2);
+const tre=()=>{if(window.__tre)window.__tre()},dangVao=()=>!manual&&vaoT>=0&&vaoM===undefined&&vao()<.98&&A.P<.10;
 PH.take=P=>{ // kịch bản cuộn hỏi: khung này phim giấy lo hết được chưa?
-  if(!PH.ready||dead)return false;const ok=actives(P).every(okScene);want=ok;
+  if(!PH.ready||dead)return false;let ok=actives(P).every(okScene);if(!ok&&treo.length){while(treo.length)treo.shift()();ok=actives(P).every(okScene)}want=ok;
   if(!ok&&PH.phase){PH.phase=0;cv.style.transition='none';cv.style.opacity='0';off()}
   return PH.phase===2&&ok};
-function off(){document.documentElement.classList.remove('phim-on');PH.on=false;if(hitBox)hitBox.hidden=true}
+function off(){goc.classList.remove('phim-on');PH.on=false;if(hitBox)hitBox.hidden=true}
 // thước đo nhịp hình trên máy thật: thêm ?do=1 vào địa chỉ, bình thường không hiện gì
 const thuoc=/[?&]do=1/.test(location.search);let dm=null,df=[],dt_=0;
 function doNhip(t){if(!dm){dm=document.createElement('div');dm.setAttribute('aria-hidden','true');dm.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;padding:6px 9px;border-radius:8px;background:rgba(0,0,0,.74);color:#fff;font:600 12px/1.4 monospace;pointer-events:none;white-space:pre';document.body.appendChild(dm)}
   if(df.length&&t-df[df.length-1]>400)df=[];df.push(t);if(df.length>90)df.shift();if(t-dt_>500&&df.length>10){dt_=t;const n=df.length-1;let mx=0;for(let i=1;i<=n;i++)mx=max(mx,df[i]-df[i-1]);dm.textContent=(1000*n/(df[n]-df[0])).toFixed(0)+' hình/giây, khung chậm nhất '+mx.toFixed(0)+' ms\n'+(dead?'đã về bản 2D':'độ nét '+(qual*100).toFixed(0)+'%, '+cv.width+'x'+cv.height)}}
-PH.frame=(P,t,dt,inJ)=>{if(thuoc&&inJ)doNhip(t);if(!PH.ready||dead)return;if(!inJ){PH.live=false;if(CT&&CT.vis)ctaBat();return}PH.live=true;if(CT&&CT.on)ctaTat();
-  if(!manual)st.T+=min(dt,50)/1000;st.dt=dt;preload(P);if(!want&&!actives(P).every(okScene))return;want=true;
-  try{size();draw(P)}catch(e){if(++err>2||!gl||gl.isContextLost()){dead=true;off();cv.style.opacity='0';return}console.warn(e);return}
-  if(PH.phase===0){PH.phase=1;fadeT=performance.now();cv.style.transition='opacity .7s ease-out';void cv.offsetWidth;cv.style.opacity='1';if(manual)fadeT-=9e3}
-  if(PH.phase===1&&performance.now()-fadeT>720){PH.phase=2;PH.on=true;document.documentElement.classList.add('phim-on');hitBox.hidden=false}
-  if(PH.phase===2){layHits(P);const rl=P>.8&&P<2.98||P>=3.98&&P<7.84?'dark':'light';if(stage.dataset.rail!==rl)stage.dataset.rail=rl;const sr=st.artB?(P>4.70&&P<5.12&&A.gateOn(P)?'gate':'1'):'0';if(stage.dataset.sheet!==sr)stage.dataset.sheet=sr;inkTop(P)}
+PH.frame=(P,t,dt,inJ)=>{if(thuoc&&inJ)doNhip(t);if(!PH.ready||dead)return;if(!inJ){PH.live=false;if(CT&&CT.vis)ctaBat();return}PH.live=true;if(CT&&CT.on)ctaTat();if(treo.length&&!dangVao())treo.shift()();
+  if(!manual)st.T+=min(dt,50)/1000;st.dt=dt;preload(P);const mo=PH.phase===0&&actives(P).includes(0);if(mo&&!manual&&goc.classList.contains('phim-tre'))return;
+  if(!want&&!actives(P).every(okScene))return;want=true;if(PH.phase===0&&!(xong(PS)&&xong(PF.paper)&&xong(PF.glow)&&xong(PF.trong)))return;
+  if(vaoT===-1)vaoT=mo&&P<.40&&goc.classList.contains('phim-cho')?st.T:-2;
+  try{size();draw(P)}catch(e){if(++err>2||!gl||gl.isContextLost()){dead=true;off();tre();cv.style.opacity='0';return}console.warn(e);return}
+  if(mo){PH.phase=2;PH.on=true;cv.style.transition='none';cv.style.opacity='1';goc.classList.add('phim-on');goc.classList.remove('phim-cho');hitBox.hidden=false}
+  if(PH.phase===0){PH.phase=1;fadeT=performance.now();cv.style.transition='opacity .7s ease-out';void cv.offsetWidth;cv.style.opacity='1';if(manual){fadeT-=9e3;cv.style.transition='none'}}
+  if(PH.phase===1&&performance.now()-fadeT>720&&(manual||+getComputedStyle(cv).opacity>.97)){PH.phase=2;PH.on=true;goc.classList.add('phim-on');goc.classList.remove('phim-cho');hitBox.hidden=false}
+  if(PH.phase===2){layHits(P);const rl=P>.8&&P<1.98||P>=3.98&&P<4.98||P>=5.98&&P<7.84?'dark':'light';if(stage.dataset.rail!==rl)stage.dataset.rail=rl;const sr=st.artB?(P>4.70&&P<5.12&&A.gateOn(P)?'gate':'1'):'0';if(stage.dataset.sheet!==sr)stage.dataset.sheet=sr;inkTop(P)}
   // dựng sẵn các hiệu ứng của những cảnh sau, mỗi khung hình một cái, để lúc chuyển cảnh không khựng
   if(PH.phase===2&&warmQ.length&&dt<40)warm([warmQ.shift()]);
   // máy yếu: hạ độ nét trước, vẫn chậm thì trả về bản 2D nhẹ
   if(!manual&&PH.phase===2&&!document.hidden)pace(dt)};
-const warmQ=['paper','trong','glow','sky','rays','haze','steam','wall','beam','floor','flame','jam','gobo','lacquer','vong','vien','flat'];
+const warmQ=['sky','rays','haze','steam','wall','beam','floor','flame','jam','gobo','lacquer','vong','vien','flat'];
 // giữ nhịp hình: hạ nét trước, vẫn quá chậm mới trả về bản 2D. Pin yếu hay chế độ tiết kiệm pin khoá 30 hình/giây thì không tính là máy yếu
 let huge=0,bad=0,calm=0,tries=0,t2=0,cap=0,steady=0,probe=0,pq=1,pc=0,ps=0,sum=0,cnt=0;
 function pace(dt){
@@ -93,13 +100,13 @@ function pace(dt){
   if(dt<19)calm++;else if(dt>24)calm=0;if(calm>260&&qual<1&&tries<2){calm=0;tries++;qual=min(1,qual*1.25)}
   if(slow>26){const av=sum/max(1,cnt);slow=sum=cnt=0;if(qual>.52)qual=max(.5,qual*.8);else if(av>42&&++bad>3){dead=true;off();cv.style.transition='opacity .4s';cv.style.opacity='0';A.redraw()}}}
 PH.busy=()=>PH.ready&&!dead&&PH.live!==false;
-PH.debug={st,set:(T)=>{manual=true;st.T=T},all:()=>{for(let i=0;i<9;i++)(NEED[i]||[]).forEach(tex)},okAll:()=>[...Array(9).keys()].map(okScene),nd:()=>nDraw,F:()=>F,big:v=>{big=v},hits:()=>hits.map(h=>h[0]),qual:()=>[qual,st.dpr],TX};
+PH.debug={vao:v=>{vaoM=v},st,set:(T)=>{manual=true;st.T=T},all:()=>{for(let i=0;i<9;i++)(NEED[i]||[]).forEach(tex)},okAll:()=>[...Array(9).keys()].map(okScene),nd:()=>nDraw,F:()=>F,big:v=>{big=v},hits:()=>hits.map(h=>h[0]),qual:()=>[qual,st.dpr],TX};
 function start(){
-  A=window.__lanh;if(!A||!A.G||!A.hitGoat)return;stage=document.querySelector('.stage');if(!stage)return;
+  A=window.__lanh;stage=document.querySelector('.stage');if(!A||!A.G||!A.hitGoat||!stage){tre();return}
   const c=document.createElement('canvas');c.className='phim';c.setAttribute('aria-hidden','true');c.style.opacity='0';stage.insertBefore(c,stage.querySelector('.sheet')||null);
   big=!(A.mobile||(screen.width<=820)||(navigator.deviceMemory&&navigator.deviceMemory<4));
-  try{if(!initGL(c)){c.remove();return}}catch(e){c.remove();return}
+  try{if(!initGL(c)){c.remove();tre();return}}catch(e){c.remove();tre();return}
   F={};for(const k in FR){const f=FR[k],D_=DIM[f[0]];F[k]=[f[0],f[1],[f[2][0]/D_[0],f[2][1]/D_[1],f[2][2]/D_[0],f[2][3]/D_[1]]]}
   hitBox=document.createElement('div');hitBox.className='ph-hits';hitBox.hidden=true;stage.insertBefore(hitBox,c.nextSibling);
-  c.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true;off();PH.phase=0;c.style.opacity='0';A.kick&&A.kick()});
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true;off();tre();PH.phase=0;c.style.opacity='0';A.kick&&A.kick()});
   PH.ready=true;window.__phim=PH;datQua();A.kick()}

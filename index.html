@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* mở màn liền một hình. mo: có chuyển động; phim-cho: đang chờ phim, chưa hiện lớp hình 2D; phim-tre: mạng chậm, hiện bản 2D */
+(()=>{const d=document.documentElement,c=navigator.connection;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('mo');if(c&&c.saveData||!window.WebGL2RenderingContext)return;d.classList.add('phim-cho');
+window.__tre=()=>{if(d.classList.contains('phim-cho')){d.classList.remove('phim-cho');d.classList.add('phim-tre')}};setTimeout(__tre,9000);
+const p=(a,h,u)=>{const l=document.createElement('link');l.rel='preload';l.as=a;l.href='phim/'+h;l.fetchPriority=u;d.firstElementChild.appendChild(l)},s=innerWidth<=820||screen.width<=820||navigator.deviceMemory&&navigator.deviceMemory<4;p('script','phim.98262a5c.js','high');p('image',s?'c0-s.aecb1002.webp':'c0-l.6488cddb.webp','high');p('image',s?'c1-s.831bfcb6.webp':'c1-l.6238a472.webp','low')})();
+</script>
 <title>Giỏ quà Tết 2027 · Set Sum Vầy, Set Đoàn Viên | Lành Gift</title>
 <meta name="description" content="Giỏ quà Tết Đinh Mùi 2027 của Lành Gift: Set Sum Vầy 399.000đ, Set Đoàn Viên 699.000đ, giỏ tre đan, mứt Tết. Đặt online, giao tận nơi, thanh toán khi nhận hàng.">
 <link rel="canonical" href="https://lanhgift.com/">
@@ -660,20 +666,20 @@ html.od-lock,html.od-lock body{overflow:hidden}
 .phim-on .veil{inset:-34% -46% -34% -80%;background:radial-gradient(ellipse closest-side,var(--vl,transparent) var(--vs,0%),transparent)}
 /* bóng khối của chữ: nền sáng lên thì bóng cũng dịu theo, không còn mảng nâu đen */
 .lt .ltx{transition:color .7s ease-out}.lt .dks{transition:stroke .7s ease-out}
-.phim-on .ch-0,.phim-on .ch-7,.phim-on .ch-8{--lt-ex:#8E1E13!important}.phim-on .ch-2{--lt-ex:#74301C!important}.phim-on .ch-5{--lt-ex:#1F5039!important}
-.phim-on .lock__lanh{filter:drop-shadow(3px 4px 0 #8E1E13)}
+:is(.phim-on,.phim-cho) .ch-0,.phim-on .ch-7,.phim-on .ch-8{--lt-ex:#7D1A10!important}.phim-on .ch-2{--lt-ex:#5C1B0F!important}.phim-on .ch-5{--lt-ex:#15402B!important}
+:is(.phim-on,.phim-cho) .lock__lanh{filter:drop-shadow(3px 4px 0 #7D1A10)}
 html:not(.phim-on) .veil--p{display:none}.phim-on .ch-7 .veil--p{bottom:-10%}
 .cta__mark{transition:fill .6s ease-out}.foot{transition:background-color .6s ease-out}
-.cta.co-phim{--lt-ex:#8E1E13!important;--do-den:#8E1E13;--do-tham:#98261A}main:has(.cta.co-phim)+.foot{--do-tham:#98261A}.cta.co-phim .count b{text-shadow:4px 5px 0 #8E1E13}
+.cta.co-phim{--lt-ex:#7D1A10!important;--do-den:#7D1A10;--do-tham:#8E2015}main:has(.cta.co-phim)+.foot{--do-tham:#8E2015}.cta.co-phim .count b{text-shadow:4px 5px 0 #7D1A10}
 .phim-on .stage.tex::after{opacity:.45}
-.phim-on .ch-0,.phim-on .ch-7,.phim-on .ch-8{--do-den:#A3271A}
-.phim-on .ch-1{--vl:rgba(255,244,218,.78)}.phim-on .ch-2{--vl:rgba(134,60,40,.48);--vs:46%}.phim-on .ch-3{--vl:rgba(250,216,140,.70)}.phim-on .ch-4{--vl:rgba(255,234,208,.86)}.phim-on .ch-5{--vl:rgba(38,98,68,.54);--vs:50%}.phim-on .ch-6{--vl:rgba(252,246,232,.74)}.phim-on .ch-7{--vl:rgba(203,58,42,.90);--vs:56%}
+:is(.phim-on,.phim-cho) .ch-0,.phim-on .ch-7,.phim-on .ch-8{--do-den:#922015}
+.phim-on .ch-1{--vl:rgba(249,232,184,.74)}.phim-on .ch-2{--vl:rgba(116,36,20,.50);--vs:46%}.phim-on .ch-3{--vl:rgba(242,200,106,.68)}.phim-on .ch-4{--vl:rgba(249,214,176,.82)}.phim-on .ch-5{--vl:rgba(28,74,50,.54);--vs:50%}.phim-on .ch-6{--vl:rgba(246,238,216,.74)}.phim-on .ch-7{--vl:rgba(186,44,30,.90);--vs:56%}
 .drum{opacity:.36}.drum--end{opacity:.36}
-.phim-on .lock__tag,.phim-on .lock__meta{color:#FFF5DE}.phim-on .lock__meta{opacity:1;text-shadow:none}
+:is(.phim-on,.phim-cho) .lock__tag,:is(.phim-on,.phim-cho) .lock__meta{color:#FFF5DE}:is(.phim-on,.phim-cho) .lock__meta{opacity:1;text-shadow:none}
 @media (min-width:821px){.phim-on .ch-2,.phim-on .ch-5,.phim-on .ch-7{--ink:#FFFCF4!important}.phim-on .ch-2 .eyebrow,.phim-on .ch-5 .eyebrow,.phim-on .ch-7 .eyebrow{color:var(--ink)}}
 /* nút trên đầu trang: thêm nền mờ cùng tông để chữ luôn rõ trên hoa văn */
-html.phim-on .bar:not(.is-solid)[data-ink=light] .btn{color:#FFFCF4;background:rgba(74,24,12,.26)}html.phim-on .bar:not(.is-solid)[data-ink=dark] .btn{background:rgba(255,251,240,.52)}
-@media (min-width:821px){.phim-on .stage[data-rail=light] .rail{color:#FFFCF4;--thread:#FFD98A;filter:drop-shadow(0 1px 4px rgba(90,30,16,.34))}.phim-on .stage[data-rail=light] .rail__base{stroke-opacity:.55}.phim-on .stage[data-rail] .rail button span{opacity:.94}.phim-on .stage[data-rail=dark] .rail{color:var(--muc);--thread:var(--do)}}
+html:is(.phim-on,.phim-cho) .bar:not(.is-solid)[data-ink=light] .btn{color:#FFFCF4;background:rgba(74,24,12,.26)}html.phim-on .bar:not(.is-solid)[data-ink=dark] .btn{background:rgba(255,251,240,.52)}
+@media (min-width:821px){.phim-on .stage[data-rail=light] .rail{color:#FFFCF4;--thread:#FFD98A;filter:drop-shadow(0 1px 4px rgba(70,16,8,.48))}.phim-on .stage[data-rail=light] .rail__base{stroke-opacity:.55}.phim-on .stage[data-rail] .rail button span{opacity:.94}.phim-on .stage[data-rail=dark] .rail{color:var(--muc);--thread:var(--do);filter:drop-shadow(0 0 3px rgba(255,240,214,.50))}}
 html.phim-on .bar:not(.is-solid)[data-lg=light] .bar__logo{color:var(--giay)}html.phim-on .bar:not(.is-solid)[data-lg=dark] .bar__logo{color:var(--muc)}.bar__logo{transition:color .3s ease-out}
 .ph-hits{position:absolute;inset:0;z-index:2;pointer-events:none}
 .ph-hits[hidden]{display:none}
@@ -683,6 +689,16 @@ html.phim-on .bar:not(.is-solid)[data-lg=light] .bar__logo{color:var(--giay)}htm
 .ph-hit .gh{display:block;width:100%;height:100%}
 .ph-hit.goat.hop .gh,.ph-hit.goat:hover .gh{animation:none;transform:none}
 .ph-hit:focus-visible{box-shadow:0 0 0 3px #F4B223;border-radius:18px}
+/* mở màn liền một hình: trước khi kịch bản chạy chỉ có nền đỏ, chữ không nhảy chỗ; trong lúc phim nạp thì không hiện lớp hình 2D rồi mới đổi */
+html.mo:not(.scrolly) .ch-0{min-height:100vh;min-height:100svh}
+html.mo:not(.scrolly) .ch-0 .lock__tag,html.mo:not(.scrolly) .bar__logo{opacity:0}
+html.mo:not(.scrolly) .ch-0 .dki,html.mo:not(.scrolly) .ch-0 .lock__meta{opacity:0;animation:mo-hien .4s 6s forwards}
+@keyframes mo-hien{to{opacity:1}}
+.mo .ch-0 .dki{transition:opacity .35s ease-out}
+.phim-cho .ch-0 .art,.phim-cho .ch-0 .drum,.phim-cho .ch-0 .core{visibility:hidden!important}
+.phim-cho .stage.tex::after,.phim-cho .ch-0.tex::after,.phim-cho .ch-0 .tex::after{display:none}
+.phim-tre .ch-0 .art,.phim-tre .ch-0 .drum{animation:phim-hien 1s ease-out}
+@keyframes phim-hien{from{opacity:0}}
 
 /* ---------- phần Đặt quà: khung phim cuối dùng lại đúng tấm canvas của hành trình ---------- */
 .sec.tex>.phim{position:absolute;inset:0;width:100%;height:100%;z-index:0}
@@ -1488,7 +1504,7 @@ html.phim-on .bar:not(.is-solid)[data-lg=light] .bar__logo{color:var(--giay)}htm
 </section>
 </template>
 
-<section class="sec cta tex" id="dat-qua" data-ink="light" data-bg="#B5281C" data-phim="#C93726" style="--lt-ink:#F6EDDC;--lt-mark:#F4B223;--lt-ex:#5A0D08">
+<section class="sec cta tex" id="dat-qua" data-ink="light" data-bg="#B5281C" data-phim="#B5281C" style="--lt-ink:#F6EDDC;--lt-mark:#F4B223;--lt-ex:#5A0D08">
   <p class="eyebrow">Đặt quà Tết Đinh Mùi</p>
   <h2 class="ttl ttl--cta"><span class="sr">Gửi mùi Lành về nhà</span><svg class="lt" viewBox="-28 -68 778 421" role="img" aria-label="Gửi mùi Lành về nhà"><defs><clipPath id="lt-cta-c"><rect x="-60" y="0" width="220" height="100"/></clipPath><g id="lt-cta" fill="none" stroke="currentColor" stroke-width="17" stroke-linejoin="round"><g transform="translate(0,0.6) rotate(-0.42 33 50)" clip-path="url(#lt-cta-c)"><path d="M57.5,38 V33 A24.5,24.5 0 0 0 8.5,33 V67 A24.5,24.5 0 0 0 57.5,67 V50 H34"/></g><g transform="translate(78,-1.7) rotate(-0.55 30 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,-6 V71 A21.5,21.5 0 0 0 51.5,71 V-6"/></g><g transform="translate(150,2.3) rotate(1.05 8.5 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,-6 V106"/></g><g transform="translate(213,0.8) rotate(1.09 41 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,108 V8.5 L41,74 L73.5,8.5 V108"/></g><g transform="translate(307,-1.5) rotate(0.53 30 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,-6 V71 A21.5,21.5 0 0 0 51.5,71 V-6"/></g><g transform="translate(379,-0.5) rotate(-0.52 8.5 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,-6 V106"/></g><g transform="translate(442,0.2) rotate(-1.41 25 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,-6 V106"/><path d="M8.5,91.5 H50"/></g><g transform="translate(504,-2.4) rotate(1.78 35 50)" clip-path="url(#lt-cta-c)"><path d="M0,108 L36,-10"/><path d="M31,-10 L70,108"/><path d="M15,64 H55"/></g><g transform="translate(586,0.5) rotate(0.69 33 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,108 V8.5 L57.5,91.5 V-8"/></g><g transform="translate(664,-0.7) rotate(0.97 30 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,-6 V106"/><path d="M51.5,-6 V106"/><path d="M8.5,44 H51.5"/></g><g transform="translate(0,224.8) rotate(-0.73 33 50)" clip-path="url(#lt-cta-c)"><path d="M0,-8 L33,91.5 L66,-8"/></g><g transform="translate(78,223.3) rotate(-0.70 26 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,-6 V106"/><path d="M8.5,8.5 H52"/><path d="M8.5,46 H43"/><path d="M8.5,91.5 H52"/></g><g transform="translate(176,224.5) rotate(0.16 33 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,108 V8.5 L57.5,91.5 V-8"/></g><g transform="translate(254,222.8) rotate(-0.50 30 50)" clip-path="url(#lt-cta-c)"><path d="M8.5,-6 V106"/><path d="M51.5,-6 V106"/><path d="M8.5,44 H51.5"/></g><g transform="translate(326,227.1) rotate(-0.29 35 50)" clip-path="url(#lt-cta-c)"><path d="M0,108 L36,-10"/><path d="M31,-10 L70,108"/><path d="M15,64 H55"/></g><g stroke-linecap="round"><g transform="translate(78,-1.7) rotate(-0.55 30 50)"><path d="M51.5,10 C64,10 70,1 67,-12"/></g></g></g></defs><g class="lte"><use href="#lt-cta" class="ltx" style="--k:7"/><use href="#lt-cta" class="ltx" style="--k:6"/><use href="#lt-cta" class="ltx" style="--k:5"/><use href="#lt-cta" class="ltx" style="--k:4"/><use href="#lt-cta" class="ltx" style="--k:3"/><use href="#lt-cta" class="ltx" style="--k:2"/><use href="#lt-cta" class="ltx" style="--k:1"/></g><use href="#lt-cta" class="ltf"/><g class="lta"></g><g class="ltd" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><g class="dk" transform="translate(78,0)"><g class="dki"><path class="dks" d="M15.0,-38 C21.0,-52 43.0,-51 41.0,-35 C39.0,-27 29.0,-27 28.0,-16"/><path class="dkm" d="M15.0,-38 C21.0,-52 43.0,-51 41.0,-35 C39.0,-27 29.0,-27 28.0,-16"/></g></g><g class="dk" transform="translate(307,0)"><g class="dki"><path class="dks" d="M7.0,-39 L47.0,-15"/><path class="dkm" d="M7.0,-39 L47.0,-15"/></g></g><g class="dk" transform="translate(379,0)"><g class="dki"><path class="dks" d="M8.5,-4 C6,-34 44,-42 52,-16 C57,1 38,7 32,-5 C28,-13 37,-19 42,-12" stroke-width="10"/><path class="dkh" d="M8.5,-4 C6,-34 44,-42 52,-16 C57,1 38,7 32,-5 C28,-13 37,-19 42,-12" stroke-width="10"/></g></g><g class="dk" transform="translate(504,0)"><g class="dki"><path class="dks" d="M12.0,-39 L52.0,-15"/><path class="dkm" d="M12.0,-39 L52.0,-15"/></g></g><g class="dk" transform="translate(78,225)"><g class="dki"><path class="dks" d="M3.0,-12 L26.0,-31 L49.0,-12"/><path class="dkm" d="M3.0,-12 L26.0,-31 L49.0,-12"/></g></g><g class="dk" transform="translate(78,225)"><g class="dki"><path class="dks" d="M3.0,-71 L43.0,-47"/><path class="dkm" d="M3.0,-71 L43.0,-47"/></g></g><g class="dk" transform="translate(326,225)"><g class="dki"><path class="dks" d="M12.0,-39 L52.0,-15"/><path class="dkm" d="M12.0,-39 L52.0,-15"/></g></g></g></svg></h2>
   <p class="count" hidden><b id="cd-big"></b><span>ngày nữa là Tết Đinh Mùi</span></p>
@@ -2508,8 +2524,8 @@ if(marks.length){
 
 </script>
 <script>
-/* phim giấy: chỉ nạp sau khi trang đã hiện, bỏ qua khi người xem giảm chuyển động hoặc bật tiết kiệm dữ liệu */
-(()=>{const c=navigator.connection;if(!window.__lanh||window.__lanh.reduce||(c&&c.saveData))return;const go=()=>{const s=document.createElement('script');s.src='phim/phim.5b7fc8b1.js';document.head.appendChild(s)};const q=()=>window.requestIdleCallback?requestIdleCallback(go,{timeout:700}):setTimeout(go,120);document.readyState==='complete'?q():addEventListener('load',q)})();
+/* phim giấy: bỏ qua khi người xem giảm chuyển động hoặc bật tiết kiệm dữ liệu. Quá 4 giây chưa xong, hoặc khách đã cuộn gần hết màn mở đầu, thì hiện bản 2D */
+(()=>{const d=document.documentElement;if(!d.classList.contains('mo')||!window.__tre)return;if(!window.__lanh){__tre();return}const s=document.createElement('script');s.src='phim/phim.98262a5c.js';s.onerror=__tre;document.head.appendChild(s);setTimeout(__tre,4000);addEventListener('scroll',()=>{if(scrollY>innerHeight*.68)__tre()},{passive:true})})();
 </script>
 </body>
 </html>

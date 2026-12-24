@@ -35,10 +35,11 @@ void main(){float e=pa.y*1.5;vec2 p=mix(rc.xy-e,rc.xy+rc.zw+e,q);vec2 uvw=(p-rc.
  vec2 at=a1.z<.5?uAt.xy:uAt.zw;vec2 u0=ur.xy,u1=ur.zw;vUv=mix(u0,u1,uvw);vec2 pd=vec2(9.)/at;vR=vec4(min(u0,u1)-pd,max(u0,u1)+pd);vTx=(u1-u0)/rc.zw;
  vPa=pa;vCo=co;vMi=mi;vEx=vec4(a1.z,a1.w,at);
  gl_Position=toClip(toPx(cam(w,pa.x)));}`;
-const LIGHT=`uniform vec3 uAmb,uKey,uFog,uRim;uniform vec2 uKd,uRd;uniform vec4 uPl[4];uniform vec3 uPc[4];uniform int uNp;uniform vec4 uClip;uniform float uExp;
+const LIGHT=`uniform vec3 uAmb,uKey,uFog,uRim;uniform vec2 uKd,uRd;uniform vec4 uPl[4];uniform vec3 uPc[4];uniform int uNp;uniform vec4 uClip;uniform float uExp;uniform vec2 uGr;
 vec3 lit(vec2 w,vec2 n,float d){vec3 L=uAmb+uKey*max(0.,1.-dot(n,uKd)*1.25);
  for(int i=0;i<uNp;i++){vec3 v=vec3(uPl[i].xy-w,uPl[i].z);float q=dot(v,v),r=uPl[i].w*uPl[i].w;float a=r/(r+q);v*=inversesqrt(q);L+=uPc[i]*a*a*max(0.,v.z*.7+.3+dot(n,v.xy)*1.1);}return L;}
-vec3 tone(vec3 c){c*=uExp;return mix(c,.80+.20*(1.-exp(-(c-.80)/.20)),step(.80,c));}
+// pha màu của cảnh. uGr.x: đậm lại vùng màu trung gian (trắng giữ nguyên, vùng tối dừng ở mức êm mắt), uGr.y: độ tươi
+vec3 tone(vec3 c){c*=uExp;const vec3 LM=vec3(.2126,.7152,.0722);c*=pow(clamp(mix(dot(c,LM),max(c.r,max(c.g,c.b)),.6),.13,1.),uGr.x);c=max(mix(vec3(dot(c,LM)),c,uGr.y),0.);return mix(c,.80+.20*(1.-exp(-(c-.80)/.20)),step(.80,c));}
 float dth(){return (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;} // rung nửa nấc màu cho vùng chuyển sắc rộng khỏi hiện vệt
 float clipA(){if(uClip.z==0.)return 1.;float d=distance(gl_FragCoord.xy,uClip.xy);return uClip.z>0.?clamp(uClip.z-d+.5,0.,1.):clamp(d+uClip.z+.5,0.,1.);}
 `;
@@ -108,17 +109,17 @@ gobo:`void main(){vec2 p=vW*uP[0].x+uP[0].yz;p+=vec2(sin(uT*.7+p.y*4.),cos(uT*.5
  float s=mix(1.,lf,uP[1].a)*mix(1.-uP[3].w,1.,win*mix(1.,bar,.85));s=mix(1.,s,uA0);float a=(1.-s)*clipA();o=vec4(uP[1].rgb*a,a);}`,
 // bàn sơn mài: mặt bóng soi tường vàng, vệt cửa sổ, chỉ vàng
 lacquer:`void main(){float y=uR.y+v.y*uR.w;float t=clamp((y-uP[0].x)/(uP[0].y-uP[0].x),0.,1.);float n=textureLod(uN,vec2(vW.x*.0009,y*.003),2.).r-.5;vec3 c=uP[1].rgb*lit(vec2(vW.x,y),vec2(0.),1.);
- if(y<uP[0].y){float fr=pow(1.-t,2.);c=mix(c,uP[2].rgb*.86,fr*uP[2].a);float x=(vW.x-uP[0].z)/(420.*(1.+t));c+=vec3(1.,.86,.66)*exp(-x*x)*(.16-.09*t)*(1.+n*.5);
+ if(y<uP[0].y){float fr=pow(1.-t,2.);c=mix(c,uP[2].rgb*.86,fr*uP[2].a);float x=(vW.x-uP[0].z)/(420.*(1.+t));c+=vec3(1.,.80,.58)*exp(-x*x)*(.10-.06*t)*(1.+n*.5);
   float ln=smoothstep(2.6,.4,abs(y-(uP[0].y-13.)))*.8+.5*smoothstep(1.8,.2,abs(y-(uP[0].y-21.)));c=mix(c,uP[3].rgb,clamp(ln,0.,1.)*.75);}
  else{float k=(y-uP[0].y);c*=.90;c+=vec3(1.,.80,.62)*exp(-k/12.)*.10;float g=smoothstep(2.8,.6,abs(k-34.))+smoothstep(1.8,.3,abs(k-43.))*.7;c=mix(c,uP[3].rgb*.95,clamp(g,0.,1.)*.6);}
  o=vec4(sqrt(max(tone(c),0.)),1.)*clipA();}`,
 // mặt phẳng nằm (sàn, bàn) theo phối cảnh, vân lặp
-floor:`void main(){float yy=uR.y+v.y*uR.w;float z=uP[0].y/max(1.,(yy-uP[0].x));vec2 uv=vec2((vW.x-uP[0].z)*z,uP[0].w*z)*uP[1].xy;vec2 ds=vec2(textureSize(uTx,0));vec2 dx=dFdx(uv)*ds,dy=dFdy(uv)*ds;float l=max(0.,.5*log2(max(dot(dx,dx)*.6+dot(dy,dy)*.4,1.))-.3);vec3 a=textureLod(uTx,uv,l).rgb;a*=a;vec4 t=texture(uD,vec2(vW.x*z,yy*1.4)*uDs);
+floor:`void main(){float yy=uR.y+v.y*uR.w;float z=uP[0].y/max(1.,(yy-uP[0].x));vec2 uv=vec2((vW.x-uP[0].z)*z,uP[0].w*z)*uP[1].xy;vec2 ds=vec2(textureSize(uTx,0));vec2 dx=dFdx(uv)*ds,dy=dFdy(uv)*ds;float l=max(0.,.5*log2(max(dot(dx,dx)*.6+dot(dy,dy)*.4,1.))-.3);vec3 a=textureLod(uTx,uv,l).rgb;a*=a;if(uP[4].a>0.)a*=uP[4].rgb;vec4 t=texture(uD,vec2(vW.x*z,yy*1.4)*uDs);
  vec2 n=(t.rg-.5)*uP[1].z*.4;vec3 c=a*lit(vec2(vW.x,yy),n,1.)*(1.+(t.b-.5)*.08);
  vec2 h=vec2(vW.x-uP[2].x,yy-uP[2].y);float g=exp(-h.x*h.x/(uP[2].z*uP[2].z))*exp(-max(0.,h.y)/uP[2].w)*step(0.,h.y);c+=uP[3].rgb*g*(.35+a)*(.9+N(vec2(vW.x*.002,yy*.0006)).r*.2);
  c*=mix(1.,smoothstep(0.,1.,v.y*uP[1].w+.25),.12);o=vec4(sqrt(max(tone(c),0.)),1.)*uA0*clipA();}`,
 // tường, vải, giấy dán: vân lặp phẳng, có đèn
-wall:`void main(){vec2 uv=(vW-uP[0].xy)/uP[0].zw;vec4 tx=texture(uTx,uv);vec3 a=tx.rgb*tx.rgb;float big=N(vW*.00055).r*.6+N(vW*.0017+.3).g*.4;a*=1.+(big-.5)*uP[1].x;vec4 t=texture(uD,vW*uDs);vec2 n=(t.rg-.5)*.7*uP[1].y;vec3 c=a*lit(vW,n,.4)*(1.+(t.b-.5)*.10*uP[1].y);c=mix(c,uFog,uP[1].z);o=vec4(sqrt(max(tone(c),0.)),1.)*uA0*clipA();}`,
+wall:`void main(){vec2 uv=(vW-uP[0].xy)/uP[0].zw;vec4 tx=texture(uTx,uv);vec3 a=tx.rgb*tx.rgb;if(uP[2].a>0.)a*=uP[2].rgb;float big=N(vW*.00055).r*.6+N(vW*.0017+.3).g*.4;a*=1.+(big-.5)*uP[1].x;vec4 t=texture(uD,vW*uDs);vec2 n=(t.rg-.5)*.7*uP[1].y;vec3 c=a*lit(vW,n,.4)*(1.+(t.b-.5)*.10*uP[1].y);c=mix(c,uFog,uP[1].z);o=vec4(sqrt(max(tone(c),0.)),1.)*uA0*clipA();}`,
 // mặt trống đồng Ngọc Lũ in phẳng bằng nhũ vàng dịu: không nổi khối, không bóng đổ, nhạt dần về phía chữ
 trong:`void main(){vec2 p=v*2.-1.;float r=length(p);float S=float(textureSize(uTx,0).x);vec2 dx=dFdx(v)*S,dy=dFdy(v)*S;float m=textureLod(uTx,v,max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))+uP[1].w)).r;
  float g=textureLod(uN,vW*uP[0].w+vec2(uT*.006,-uT*.004),3.).r;vec3 c=mix(uP[2].rgb,uP[3].rgb,smoothstep(.25,.8,g));float d=length((vW-uP[0].xy)/uP[0].z);float a=m*mix(uP[1].x,uP[1].y,smoothstep(uP[1].z*.35,uP[1].z,d))*uA0*clipA();o=vec4(sqrt(c)*a,a);}`,

@@ -1,9 +1,10 @@
 /* ---------- nền giấy đỏ in nhũ mặt trống Ngọc Lũ: dùng cho mở màn, cảnh nhà, màn kết và phần Đặt quà ---------- */
+// v: 0 là đúng màu đỏ trơn của trang (lúc phim vừa lên hình), 1 là nền giấy đủ thớ và ánh sáng.
 // toạ độ điểm ảnh CSS. ro: góc xoay (độ). a0, a1: độ đậm nét ở giữa và ở ngoài, f: bán kính vùng nhạt quanh chữ, fx/fy: tâm vùng nhạt
 function nenTrong(cx,cy,R,ro,o={}){
-  const W=st.W,H=st.H,q=o.d===undefined?1:o.d,p=o.p===undefined?1:o.p;
-  set({ox:0,oy:0,u:1,cam:[0,0,0],par:[0,0,0],ctr:[0,0],amb:[1,1,1],key:[0,0,0],kd:[.4,.9],fog:hex('#C93A28'),pl:[],exp:1,sp:null,rim:hex('#FFE9C8',.8),rd:[-.5,-.8],sc:[.42,.05,.03]});
-  if(p>0){fx('paper',[-10,-10,W+20,H+20],[[...hex('#CA3827'),0],[...hex('#BF2E1F'),0],[.55,.07,0,0]],{a:p});fx('glow',[cx-R*1.25,cy-R*1.25,R*2.5,R*2.5],[[1.35,0,0,0],[.90,.36,.24,1]],{a:.42*p*(o.s===undefined?1:o.s)})}
+  const W=st.W,H=st.H,q=o.d===undefined?1:o.d,p=o.p===undefined?1:o.p,k=o.v===undefined?1:o.v,mau=h=>hex('#B5281C').map((c,i)=>lerp(c,hex(h)[i],k));
+  set({gr:[0,1],ox:0,oy:0,u:1,cam:[0,0,0],par:[0,0,0],ctr:[0,0],amb:[1,1,1],key:[0,0,0],kd:[.4,.9],fog:hex('#BC2F20'),pl:[],exp:1,sp:null,rim:hex('#FFE9C8',.8),rd:[-.5,-.8],sc:[.42,.05,.03]});
+  if(p>0){fx('paper',[-10,-10,W+20,H+20],[[...mau('#BA2B1E'),0],[...mau('#B0261A'),0],[.55*k,.07*k,0,0]],{a:p});fx('glow',[cx-R*1.25,cy-R*1.25,R*2.5,R*2.5],[[1.35,0,0,0],[.86,.31,.20,1]],{a:.32*p*(o.s===undefined?1:o.s)})}
   if(o.mid)o.mid();
   if(q>0){const S=R*.964;fx('trong',[cx-S,cy-S,2*S,2*S],[[o.fx===undefined?cx:o.fx,o.fy===undefined?cy:o.fy,R,1/1100],[o.a0===undefined?.5:o.a0,o.a1===undefined?.5:o.a1,max(.02,(o.f||R*.02)/R),o.lod===undefined?.35:o.lod],[...hex('#F0AE3C'),0],[...hex('#FFCF74'),0]],{M:X(0,0,ro,1,1,cx,cy),a:q,tx:TX.trong})}
 }
@@ -18,10 +19,10 @@ Sc[7]=c=>{
   const cx=lerp(G.dc.x,G.C8.x,k),cy=lerp(G.dc.y,G.C8.y,k),R=lerp(340*G.u,G.R8,k)*1.0;
   const nen=o=>nenTrong(cx,cy,R,A.rot8(P)-T*.25,{a0:lerp(.40,.52,k),a1:lerp(.40,.52,k),...o});
   if(out<=0){nen();return}
-  nen({mid:()=>{const p0={ox:0,oy:0,u:1,cam:[0,0,0],par:[0,0,0],ctr:[0,0],pl:st.pl};set({...PX,amb:[.90,.885,.88],key:[.10,.09,.08],pl:[[500,520,420,720,.10,.08,.05],[800,560,300,460,.12,.08,.04]]});const v=vis(.35,60);fx('wall',[v[0],v[1],v[2]-v[0],830-v[1]],[[0,0,152,152],[.10,.5,0,0]],{d:.35,tx:TX.hoado,a:.94});
-    fx('glow',[-180,-160,1360,1360],[[1.5,0,0,0],[.98,.62,.40,.7]],{d:.35,a:.34});set(p0)}});
+  nen({mid:()=>{const p0={gr:[0,1],ox:0,oy:0,u:1,cam:[0,0,0],par:[0,0,0],ctr:[0,0],pl:st.pl};set({...PX,gr:GR[7],amb:[.90,.885,.88],key:[.10,.09,.08],pl:[[500,520,420,720,.10,.08,.05],[800,560,300,460,.12,.08,.04]]});const v=vis(.35,60);fx('wall',[v[0],v[1],v[2]-v[0],830-v[1]],[[0,0,152,152],[.10,.5,0,0],[.94,.84,.84,1]],{d:.35,tx:TX.hoado,a:.94});
+    fx('glow',[-180,-160,1360,1360],[[1.5,0,0,0],[.96,.50,.30,.8]],{d:.35,a:.26});set(p0)}});
   const f=.97+.03*n1(T*5);
-  set({...PX,amb:[.83,.79,.765],key:[.16,.14,.12],kd:[-.35,.94],rd:[.62,-.3],rim:hex('#FFEBCC',1),fog:hex('#D9583F'),sc:[.44,.07,.04],sa:.34,exp:1,
+  set({...PX,gr:GR[7],amb:[.83,.79,.765],key:[.16,.14,.12],kd:[-.35,.94],rd:[.62,-.3],rim:hex('#FFEBCC',1),fog:hex('#D9583F'),sc:[.44,.07,.04],sa:.34,exp:1,
     pl:[[795,590,280,440,.20*f,.14*f,.07*f],[500,560,240,340,.12*gl_,.09*gl_,.05*gl_]]});
   let v=vis(1,60);
   // nhà: ánh đèn trong nhà, khuôn cửa, mái, câu đối
@@ -35,7 +36,7 @@ Sc[7]=c=>{
   const gb=gust(1),N7=X(0,0,.55*gb*sin(T*.7),1,1,-160,40);spr('nm7',N7,{d:.58,g:22,r:.4,t:.4});NU7.forEach(([x,y],i)=>spr('mn',mm(N7,X(x,y,-40+i*28,1)),{d:.58,g:10}));
   BL7.forEach(([x,y,s],i)=>{const p=seg(u,.02+.045*i,.12+.045*i);if(p>0)spr('m'+(i%3+1),mm(N7,X(x,y,lerp(-60,0,eo(p))+3*sin(T*1.1+i)+i*31,back(p)*s*.80)),{d:.58+.01*(i%4),g:16,r:.4,t:.3})});
   // thềm gạch bông theo phối cảnh, vệt đèn từ cửa đổ ra
-  v=vis(1,60);fx('floor',[v[0],814,v[2]-v[0],max(10,v[3]-814)],[[640,174,500,900],[1/168,1/168,.6,3.2],[790,814,240,240],hex('#FFE0AC',.20*f)],{tx:TX.gachbong});fx('flat',[v[0],814,v[2]-v[0],max(10,v[3]-814)],[[.84,.40,.30,.16]]);
+  v=vis(1,60);fx('floor',[v[0],814,v[2]-v[0],max(10,v[3]-814)],[[640,174,500,900],[1/168,1/168,.6,3.2],[790,814,240,240],hex('#FFD49A',.16*f),[.90,.66,.54,1]],{tx:TX.gachbong});
   fx('beam',[500,812,590,230],[[.26,.52,.5,.38],[.2,.6,.6,0],[1,.90,.70,.22*f]]);shade(500,817,1500,8,.26);
   const rf={a:.12,b:4,t:0,c:[1,.84,.76]};
   // chậu quất, bánh chưng

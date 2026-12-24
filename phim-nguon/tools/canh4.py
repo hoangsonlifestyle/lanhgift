@@ -42,7 +42,7 @@ def build():
     # nhà, đình, cổng làng
     for k,s,S in (('nh1','nha',1.6),('di','dinh',1.6),('cl0','cong',1.5)): ps=prims(sym=s); sp=reg(k,Sp(bounds(ps,pad=7),S,L=L4)); place(sp,ps,rule=lambda p,i:{'curl':.03})
     # đụn rơm
-    sp=reg('ro',Sp((-36,-92,36,8),1.7,L=L4)); 
+    sp=reg('ro',Sp((-42,-94,42,16),1.7,L=L4)); 
     m,rc=sp.draw(lambda c:(c.move_to(-28,0),c.curve_to(-32,-40,-16,-66,0,-68),c.curve_to(16,-66,32,-40,28,0),c.close_path(),c.fill()),(-32,-70,32,1)); sp.sheet(m,srgb('#DEBC6C'),rc,t=2,curl=.05)
     for i in range(240):
         a=r.uniform(-1,1); t=r.random(); x=a*28*(1-t**2.4*.9); y=-t*66; m,rc=sp.draw(lambda c:(c.set_line_width(1.1),c.move_to(x,y),c.line_to(x+a*5+r.normal(0,1.5),y+11),c.stroke()),(x-12,y-2,x+12,y+13)); sp.sheet(m,mixc('#CCA452','#F8E6AA',r.random()*(.7-.3*a)+.2),rc,t=.4,curl=0,edge=.3)
@@ -63,7 +63,7 @@ def build():
     for i in range(12): a=r.uniform(.2,2.9); q=r.uniform(5,16); x_,y_=q*math.cos(a),8+q*.8*math.sin(a); m,rc=sp.draw(lambda c:(c.arc(x_,y_,4.6,0,7),c.fill()),(x_-6,y_-6,x_+6,y_+6)); sp.sheet(m,mixc('#D98A24','#F3B53E',r.random()),rc,t=1.,curl=.14,cw=3)
     # bụi cây ven đường
     for k,sd in (('bu1',3),('bu2',8)):
-        sp=reg(k,Sp((-84,-92,90,12),1.5,L=L4,seed=sd)); P=['#8A9C4C','#A0AE58','#B8BE68','#D0CC7C','#E8DE9C']
+        sp=reg(k,Sp((-104,-110,108,26),1.5,L=L4,seed=sd)); P=['#8A9C4C','#A0AE58','#B8BE68','#D0CC7C','#E8DE9C']
         for x,y,q in ((-34,-26,36),(48,-24,32),(6,-42,46)): tan2(sp,x,y,q,P,Lf=(17,24),Wf=(8,11),seed=sd+int(x)+60,sq=.86)
         for i in range(5): a=r.random()*6.28; mai(sp,6+34*math.cos(a),-36+22*math.sin(a),4.6,seed=i)
     ps=prims('4.3'); 

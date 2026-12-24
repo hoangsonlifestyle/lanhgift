@@ -88,7 +88,7 @@ def build():
         def st(p): m,rc=sp.poly([(p+q*math.cos(a)*(1+.16*math.sin(3*a+i)),y+q*.55*math.sin(a)) for a in np.linspace(0,6.283,18,endpoint=False)]); (m is not None) and sp.sheet(m,mixc('#CDAC82','#9E8060',r.random()),rc,t=1.,curl=.08,cw=3)
         wrapx(sp,x,18,st)
     # rễ cây
-    sp=reg('re',Sp((770,940,960,1080),1.2,L=L1)); 
+    sp=reg('re',Sp((762,934,968,1080),1.2,L=L1)); 
     for i,(x,dx,l,w) in enumerate(((862,14,110,9),(846,-34,96,7),(880,46,90,6),(834,-60,70,4),(892,70,66,4),(866,-6,126,5))):
         pts=[(x+dx*t+7*math.sin(t*7+i),946+l*t) for t in np.linspace(0,1,16)]; L_=[(p[0]-w*(1-t)**.7/2-.4,p[1]) for p,t in zip(pts,np.linspace(0,1,16))]; R_=[(p[0]+w*(1-t)**.7/2+.4,p[1]) for p,t in zip(pts,np.linspace(0,1,16))]; m,rc=sp.poly(L_+R_[::-1]); sp.sheet(m,srgb('#9A6C46'),rc,t=1.2,curl=0)
     # chòi tranh, bụi tre
@@ -101,7 +101,7 @@ def build():
     sp=reg('than',Sp((790,470,930,836),1.55,L=L1)); m,rc=sp.poly([(818,832),(828,806),(831,760),(826,690),(836,600),(838,480),(890,480),(892,600),(886,690),(890,760),(898,806),(912,832),(888,822),(866,826),(842,822)]); c=grad(m,rc,sp,'#B07C52','#9C6A44'); h,w=m.shape; X=np.linspace(-1,1,w,dtype=np.float32)[None]*np.ones((h,1),np.float32); c*=np.clip(1.05-.16*(X*.9+.2)**2-.10*X,.4,1.3)[...,None]; sp.sheet(m,c,rc,t=2.2,curl=.02,mat='wood',ang=90)
     for i in range(26):
         x=838+r.random()*46; y=500+r.random()*300; m,rc=sp.draw(lambda k:(k.set_line_width(1.6),k.move_to(x,y),k.curve_to(x+3,y+10,x-3,y+20,x+1,y+30),k.stroke()),(x-6,y,x+6,y+31)); sp.spray(srgb('#7E5434'),blur(m,.6*sp.S)*.45,rc)
-    sp=reg('canh',Sp((486,392,676,500),1.9,L=L1)); bz=lambda t:((1-t)**3*672+3*(1-t)**2*t*614+3*(1-t)*t*t*552+t**3*500,(1-t)**3*398+3*(1-t)**2*t*438+3*(1-t)*t*t*452+t**3*470); P=[bz(t) for t in np.linspace(0,1,30)]; m,rc=sp.poly([(x,y-(6.4-2.4*i/29)) for i,(x,y) in enumerate(P)]+[(x,y+(6.4-2.4*i/29)) for i,(x,y) in reversed(list(enumerate(P)))]); sp.sheet(m,grad(m,rc,sp,'#A8744A','#8E5E3A'),rc,t=1.6,curl=0,mat='wood',ang=18); m,rc=sp.draw(lambda c:(c.set_line_width(5.4),c.move_to(500,467),c.line_to(500,492),c.stroke()),(496,466,504,493)); sp.sheet(m,srgb('#5A3A1C'),rc,t=1.,curl=0)
+    sp=reg('canh',Sp((486,384,682,500),1.9,L=L1)); bz=lambda t:((1-t)**3*672+3*(1-t)**2*t*614+3*(1-t)*t*t*552+t**3*500,(1-t)**3*398+3*(1-t)**2*t*438+3*(1-t)*t*t*452+t**3*470); P=[bz(t) for t in np.linspace(0,1,30)]; m,rc=sp.poly([(x,y-(6.4-2.4*i/29)) for i,(x,y) in enumerate(P)]+[(x,y+(6.4-2.4*i/29)) for i,(x,y) in reversed(list(enumerate(P)))]); sp.sheet(m,grad(m,rc,sp,'#A8744A','#8E5E3A'),rc,t=1.6,curl=0,mat='wood',ang=18); m,rc=sp.draw(lambda c:(c.set_line_width(5.4),c.move_to(500,467),c.line_to(500,492),c.stroke()),(496,466,504,493)); sp.sheet(m,srgb('#5A3A1C'),rc,t=1.,curl=0)
     # tán lá: bảy cụm rời để gió lay từng cụm
     F={0:[(936,380,30),(1000,296,26),(900,470,26),(760,250,0)],1:[(706,456,25)],3:[(766,180,24)],4:[],5:[(776,296,30)],6:[(866,204,26)],2:[(1010,470,25),(1070,400,24)]}
     C=[(890,330,214),(736,430,118),(1020,450,132),(806,236,132),(960,246,140),(776,356,86),(910,160,82)]
@@ -115,7 +115,7 @@ def build():
                 for an in (-2.5,-.7): leaf(sp,a,b_-rr*.86,an+k.normal(0,.2),30,14,mixc(TREE[3],TREE[4],k.random()),bend=3,t=1.1)
     # kéo cắt cành
     for nm,s in (('k1',-1),('k2',1)):
-        sp=reg(nm,Sp((488,430,646,528),1.9,L=L1)); f=lambda y:478+(y-478)*(1 if s<0 else -1); m,rc=sp.poly([(570,f(481)),(566,f(472)),(530,f(468)),(496,f(467)),(494,f(470)),(520,f(476)),(560,f(484))]); h,w=m.shape; g=np.linspace(0,1,h,dtype=np.float32)[:,None]*np.ones((1,w),np.float32); sp.sheet(m,srgb('#E9E6DE' if s<0 else '#C9C5BB')*(1.05-.35*np.abs(g-.45))[...,None],rc,t=1.2,curl=0,edge=.8); m,rc=sp.draw(lambda c:(c.set_line_width(8.5),c.set_line_cap(1),c.move_to(566,f(478)),c.line_to(606,f(498)),c.stroke()),(560,440,612,516)); sp.sheet(m,srgb('#D8D4CA' if s<0 else '#BFBAAE'),rc,t=1.2,curl=.08,cw=3,edge=.6); m,rc=sp.draw(lambda c:(c.set_line_width(8.5),c.arc(620,f(506),16,0,7),c.stroke()),(598,f(506)-24,642,f(506)+24)); sp.sheet(m,srgb('#C22E1F'),rc,t=1.6,curl=.10,cw=3)
+        sp=reg(nm,Sp((486,422,648,536),1.9,L=L1)); f=lambda y:478+(y-478)*(1 if s<0 else -1); m,rc=sp.poly([(570,f(481)),(566,f(472)),(530,f(468)),(496,f(467)),(494,f(470)),(520,f(476)),(560,f(484))]); h,w=m.shape; g=np.linspace(0,1,h,dtype=np.float32)[:,None]*np.ones((1,w),np.float32); sp.sheet(m,srgb('#E9E6DE' if s<0 else '#C9C5BB')*(1.05-.35*np.abs(g-.45))[...,None],rc,t=1.2,curl=0,edge=.8); m,rc=sp.draw(lambda c:(c.set_line_width(8.5),c.set_line_cap(1),c.move_to(566,f(478)),c.line_to(606,f(498)),c.stroke()),(560,440,612,516)); sp.sheet(m,srgb('#D8D4CA' if s<0 else '#BFBAAE'),rc,t=1.2,curl=.08,cw=3,edge=.6); m,rc=sp.draw(lambda c:(c.set_line_width(8.5),c.arc(620,f(506),16,0,7),c.stroke()),(598,f(506)-24,642,f(506)+24)); sp.sheet(m,srgb('#C22E1F'),rc,t=1.6,curl=.10,cw=3)
         if s>0: m,rc=sp.draw(lambda c:(c.arc(566,478,5.4,0,7),c.fill()),(560,472,572,484)); sp.sheet(m,srgb('#9A9184'),rc,t=.9,curl=.1,cw=2,edge=.7)
     for k in ('n1','n2','n3','n4'): feather(R[k][0])
     nongdan(); rothung(); return R

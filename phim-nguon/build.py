@@ -28,7 +28,7 @@ h=one("o:lerp(1,.2/.28,k)","o:lerp(1,.36/.42,k)",h)
 h=one('<use href="#trongdong" transform="translate(500,500) scale(.68)" opacity=".28"/>','<use href="#trongdong" transform="translate(500,500) scale(.68)" opacity=".42"/>',h)
 h=one('<use href="#trongdong" transform="translate(320,300) scale(.56)" opacity=".2"/>','<use href="#trongdong" transform="translate(320,300) scale(.56)" opacity=".36"/>',h)
 h=one("bar.style.setProperty('--bar-bg',s.dataset.bg)","bar.style.setProperty('--bar-bg',s.classList.contains('co-phim')&&s.dataset.phim||s.dataset.bg)",h)
-h=one('id="dat-qua" data-ink="light" data-bg="#B5281C"','id="dat-qua" data-ink="light" data-bg="#B5281C" data-phim="#C93726"',h)
+h=one('id="dat-qua" data-ink="light" data-bg="#B5281C"','id="dat-qua" data-ink="light" data-bg="#B5281C" data-phim="#B5281C"',h)
 # ---- móc nối kịch bản cuộn ----
 h=one("function measure(){\n","function measure(){\n  const PHc=root.classList.contains('phim-on');if(PHc)root.classList.remove('phim-on');\n",h)
 h=one("  buildRail();lastCur=-2;\n}","  buildRail();lastCur=-2;if(PHc)root.classList.add('phim-on');\n}",h)
@@ -51,20 +51,20 @@ CSS='''
 .phim-on .veil{inset:-34% -46% -34% -80%;background:radial-gradient(ellipse closest-side,var(--vl,transparent) var(--vs,0%),transparent)}
 /* bóng khối của chữ: nền sáng lên thì bóng cũng dịu theo, không còn mảng nâu đen */
 .lt .ltx{transition:color .7s ease-out}.lt .dks{transition:stroke .7s ease-out}
-.phim-on .ch-0,.phim-on .ch-7,.phim-on .ch-8{--lt-ex:#8E1E13!important}.phim-on .ch-2{--lt-ex:#74301C!important}.phim-on .ch-5{--lt-ex:#1F5039!important}
-.phim-on .lock__lanh{filter:drop-shadow(3px 4px 0 #8E1E13)}
+:is(.phim-on,.phim-cho) .ch-0,.phim-on .ch-7,.phim-on .ch-8{--lt-ex:#7D1A10!important}.phim-on .ch-2{--lt-ex:#5C1B0F!important}.phim-on .ch-5{--lt-ex:#15402B!important}
+:is(.phim-on,.phim-cho) .lock__lanh{filter:drop-shadow(3px 4px 0 #7D1A10)}
 html:not(.phim-on) .veil--p{display:none}.phim-on .ch-7 .veil--p{bottom:-10%}
 .cta__mark{transition:fill .6s ease-out}.foot{transition:background-color .6s ease-out}
-.cta.co-phim{--lt-ex:#8E1E13!important;--do-den:#8E1E13;--do-tham:#98261A}main:has(.cta.co-phim)+.foot{--do-tham:#98261A}.cta.co-phim .count b{text-shadow:4px 5px 0 #8E1E13}
+.cta.co-phim{--lt-ex:#7D1A10!important;--do-den:#7D1A10;--do-tham:#8E2015}main:has(.cta.co-phim)+.foot{--do-tham:#8E2015}.cta.co-phim .count b{text-shadow:4px 5px 0 #7D1A10}
 .phim-on .stage.tex::after{opacity:.45}
-.phim-on .ch-0,.phim-on .ch-7,.phim-on .ch-8{--do-den:#A3271A}
-.phim-on .ch-1{--vl:rgba(255,244,218,.78)}.phim-on .ch-2{--vl:rgba(134,60,40,.48);--vs:46%}.phim-on .ch-3{--vl:rgba(250,216,140,.70)}.phim-on .ch-4{--vl:rgba(255,234,208,.86)}.phim-on .ch-5{--vl:rgba(38,98,68,.54);--vs:50%}.phim-on .ch-6{--vl:rgba(252,246,232,.74)}.phim-on .ch-7{--vl:rgba(203,58,42,.90);--vs:56%}
+:is(.phim-on,.phim-cho) .ch-0,.phim-on .ch-7,.phim-on .ch-8{--do-den:#922015}
+.phim-on .ch-1{--vl:rgba(249,232,184,.74)}.phim-on .ch-2{--vl:rgba(116,36,20,.50);--vs:46%}.phim-on .ch-3{--vl:rgba(242,200,106,.68)}.phim-on .ch-4{--vl:rgba(249,214,176,.82)}.phim-on .ch-5{--vl:rgba(28,74,50,.54);--vs:50%}.phim-on .ch-6{--vl:rgba(246,238,216,.74)}.phim-on .ch-7{--vl:rgba(186,44,30,.90);--vs:56%}
 .drum{opacity:.36}.drum--end{opacity:.36}
-.phim-on .lock__tag,.phim-on .lock__meta{color:#FFF5DE}.phim-on .lock__meta{opacity:1;text-shadow:none}
+:is(.phim-on,.phim-cho) .lock__tag,:is(.phim-on,.phim-cho) .lock__meta{color:#FFF5DE}:is(.phim-on,.phim-cho) .lock__meta{opacity:1;text-shadow:none}
 @media (min-width:821px){.phim-on .ch-2,.phim-on .ch-5,.phim-on .ch-7{--ink:#FFFCF4!important}.phim-on .ch-2 .eyebrow,.phim-on .ch-5 .eyebrow,.phim-on .ch-7 .eyebrow{color:var(--ink)}}
 /* nút trên đầu trang: thêm nền mờ cùng tông để chữ luôn rõ trên hoa văn */
-html.phim-on .bar:not(.is-solid)[data-ink=light] .btn{color:#FFFCF4;background:rgba(74,24,12,.26)}html.phim-on .bar:not(.is-solid)[data-ink=dark] .btn{background:rgba(255,251,240,.52)}
-@media (min-width:821px){.phim-on .stage[data-rail=light] .rail{color:#FFFCF4;--thread:#FFD98A;filter:drop-shadow(0 1px 4px rgba(90,30,16,.34))}.phim-on .stage[data-rail=light] .rail__base{stroke-opacity:.55}.phim-on .stage[data-rail] .rail button span{opacity:.94}.phim-on .stage[data-rail=dark] .rail{color:var(--muc);--thread:var(--do)}}
+html:is(.phim-on,.phim-cho) .bar:not(.is-solid)[data-ink=light] .btn{color:#FFFCF4;background:rgba(74,24,12,.26)}html.phim-on .bar:not(.is-solid)[data-ink=dark] .btn{background:rgba(255,251,240,.52)}
+@media (min-width:821px){.phim-on .stage[data-rail=light] .rail{color:#FFFCF4;--thread:#FFD98A;filter:drop-shadow(0 1px 4px rgba(70,16,8,.48))}.phim-on .stage[data-rail=light] .rail__base{stroke-opacity:.55}.phim-on .stage[data-rail] .rail button span{opacity:.94}.phim-on .stage[data-rail=dark] .rail{color:var(--muc);--thread:var(--do);filter:drop-shadow(0 0 3px rgba(255,240,214,.50))}}
 html.phim-on .bar:not(.is-solid)[data-lg=light] .bar__logo{color:var(--giay)}html.phim-on .bar:not(.is-solid)[data-lg=dark] .bar__logo{color:var(--muc)}.bar__logo{transition:color .3s ease-out}
 .ph-hits{position:absolute;inset:0;z-index:2;pointer-events:none}
 .ph-hits[hidden]{display:none}
@@ -74,6 +74,16 @@ html.phim-on .bar:not(.is-solid)[data-lg=light] .bar__logo{color:var(--giay)}htm
 .ph-hit .gh{display:block;width:100%;height:100%}
 .ph-hit.goat.hop .gh,.ph-hit.goat:hover .gh{animation:none;transform:none}
 .ph-hit:focus-visible{box-shadow:0 0 0 3px #F4B223;border-radius:18px}
+/* mở màn liền một hình: trước khi kịch bản chạy chỉ có nền đỏ, chữ không nhảy chỗ; trong lúc phim nạp thì không hiện lớp hình 2D rồi mới đổi */
+html.mo:not(.scrolly) .ch-0{min-height:100vh;min-height:100svh}
+html.mo:not(.scrolly) .ch-0 .lock__tag,html.mo:not(.scrolly) .bar__logo{opacity:0}
+html.mo:not(.scrolly) .ch-0 .dki,html.mo:not(.scrolly) .ch-0 .lock__meta{opacity:0;animation:mo-hien .4s 6s forwards}
+@keyframes mo-hien{to{opacity:1}}
+.mo .ch-0 .dki{transition:opacity .35s ease-out}
+.phim-cho .ch-0 .art,.phim-cho .ch-0 .drum,.phim-cho .ch-0 .core{visibility:hidden!important}
+.phim-cho .stage.tex::after,.phim-cho .ch-0.tex::after,.phim-cho .ch-0 .tex::after{display:none}
+.phim-tre .ch-0 .art,.phim-tre .ch-0 .drum{animation:phim-hien 1s ease-out}
+@keyframes phim-hien{from{opacity:0}}
 '''
 i=h.index('</style>',4704); h=h[:i]+CSS+h[i:]
 # ---- ảnh, máy dựng hình ----
@@ -107,7 +117,20 @@ h=one('<div class="k3-scene" id="kp-stage" tabindex="-1">\n','<div class="k3-sce
 src='\n'.join(open(f,encoding='utf-8').read() for f in sorted(glob.glob('/home/claude/mui/engine/*.js')))
 js="/* Phim giấy Mùi Lành (Tết Đinh Mùi 2027). Dựng từ bộ minh hoạ 2D của trang, chạy trên WebGL2. */\n(()=>{'use strict';\nconst FR="+json.dumps(fr['F'],separators=(',',':'),ensure_ascii=False)+";\nconst DIM="+json.dumps(fr['D'],separators=(',',':'))+";\nconst VER="+json.dumps(VER,separators=(',',':'))+";\n"+src+"\nDIR=(document.currentScript&&document.currentScript.src||location.origin+'/phim/x').replace(/[^/]*$/,'');start();\n})();\n"
 v=hashlib.sha1(js.encode()).hexdigest()[:8]; open(f'{dst}/phim.{v}.js','w',encoding='utf-8').write(js)
-boot="<script>\n/* phim giấy: chỉ nạp sau khi trang đã hiện, bỏ qua khi người xem giảm chuyển động hoặc bật tiết kiệm dữ liệu */\n(()=>{const c=navigator.connection;if(!window.__lanh||window.__lanh.reduce||(c&&c.saveData))return;const go=()=>{const s=document.createElement('script');s.src='phim/phim."+v+".js';document.head.appendChild(s)};const q=()=>window.requestIdleCallback?requestIdleCallback(go,{timeout:700}):setTimeout(go,120);document.readyState==='complete'?q():addEventListener('load',q)})();\n</script>\n"
+# đầu trang: quyết định có chiếu phim không trước khi trang hiện hình, và gọi trước hai tệp phim cần cho màn mở đầu
+dau="""<script>
+/* mở màn liền một hình. mo: có chuyển động; phim-cho: đang chờ phim, chưa hiện lớp hình 2D; phim-tre: mạng chậm, hiện bản 2D */
+(()=>{const d=document.documentElement,c=navigator.connection;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('mo');if(c&&c.saveData||!window.WebGL2RenderingContext)return;d.classList.add('phim-cho');
+window.__tre=()=>{if(d.classList.contains('phim-cho')){d.classList.remove('phim-cho');d.classList.add('phim-tre')}};setTimeout(__tre,9000);
+const p=(a,h,u)=>{const l=document.createElement('link');l.rel='preload';l.as=a;l.href='phim/'+h;l.fetchPriority=u;d.firstElementChild.appendChild(l)},s=innerWidth<=820||screen.width<=820||navigator.deviceMemory&&navigator.deviceMemory<4;p('script','phim.%s.js','high');p('image',s?'c0-s%s.webp':'c0-l%s.webp','high');p('image',s?'c1-s%s.webp':'c1-l%s.webp','low')})();
+</script>
+"""%(v,VER['c0-s'],VER['c0-l'],VER['c1-s'],VER['c1-l'])
+i=re.search(r'<meta name="viewport"[^>]*>\n?',h).end(); h=h[:i]+dau+h[i:]
+boot="""<script>
+/* phim giấy: bỏ qua khi người xem giảm chuyển động hoặc bật tiết kiệm dữ liệu. Quá 4 giây chưa xong, hoặc khách đã cuộn gần hết màn mở đầu, thì hiện bản 2D */
+(()=>{const d=document.documentElement;if(!d.classList.contains('mo')||!window.__tre)return;if(!window.__lanh){__tre();return}const s=document.createElement('script');s.src='phim/phim.%s.js';s.onerror=__tre;document.head.appendChild(s);setTimeout(__tre,4000);addEventListener('scroll',()=>{if(scrollY>innerHeight*.68)__tre()},{passive:true})})();
+</script>
+"""%v
 i=h.rindex('</body>'); h=h[:i]+boot+h[i:]
 open(O+'/site/index.html','w',encoding='utf-8').write(h)
 for d in ('anh',): shutil.copytree('/home/claude/mui/base/'+d,O+'/site/'+d,dirs_exist_ok=True)

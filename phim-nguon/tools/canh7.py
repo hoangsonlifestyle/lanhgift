@@ -7,7 +7,7 @@ L7=(-.35,.94)
 def build():
     r=np.random.default_rng(17)
     # mái nhà
-    sp=reg('mn7',Sp((594,276,996,346),1.6,L=L7)); P=[(616,332),(974,332),(950,290),(640,290)]; m,rc=sp.poly(P); sc=Sp((594,276,996,346),1.6,L=L7); sc.C[:]=srgb('#A85A3E'); sc.A[:]=1; scales(sc,600,990,294,4,w=30,h=13,col='#CE7050',seed=21); x0,y0,x1,y1=rc; sp.sheet(m,sc.C[y0:y1,x0:x1],rc,t=2.4,curl=.02); plank(sp,632,282,326,11,'#B06A46',r=4,t=2.4,seed=2); plank(sp,606,329,378,10,'#A86440',r=3,t=2.6,seed=3)
+    sp=reg('mn7',Sp((594,258,996,346),1.6,L=L7)); P=[(616,332),(974,332),(950,290),(640,290)]; m,rc=sp.poly(P); sc=Sp((594,258,996,346),1.6,L=L7); sc.C[:]=srgb('#A85A3E'); sc.A[:]=1; scales(sc,600,990,294,4,w=30,h=13,col='#CE7050',seed=21); x0,y0,x1,y1=rc; sp.sheet(m,sc.C[y0:y1,x0:x1],rc,t=2.4,curl=.02); plank(sp,632,282,326,11,'#B06A46',r=4,t=2.4,seed=2); plank(sp,606,329,378,10,'#A86440',r=3,t=2.6,seed=3)
     for s in (1,-1): X_=lambda x:795+s*(x-795); m,rc=sp.poly([(X_(640),292),(X_(622),288),(X_(612),276),(X_(626),282),(X_(644),284)]); sp.sheet(m,srgb('#B66A4A'),rc,t=1.6,curl=.08,cw=3)
     # khuôn cửa và hai cánh mở (lòng cửa để trống cho ánh đèn)
     sp=reg('kc7',Sp((640,322,952,830),1.5,L=L7))

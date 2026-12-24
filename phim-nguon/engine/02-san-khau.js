@@ -3,14 +3,16 @@ let gl,cv,VAO,VAO2,ib,nIdx,PS,PF={},texN,texD,F=null,DIR='',big=true,dead=false;
 const NF=36,MAX=900,buf=new Float32Array(NF*MAX);let n=0,nDraw=0;
 const TX={};         // ảnh theo tên: {t:texture, w, h, ok}
 const st={T:0,dt:16,W:1,H:1,dpr:1,ox:0,oy:0,u:1,cam:[0,0,0],ctr:[500,560],par:[0,0],scene:-1,clip:[0,0,0],
-  amb:[.6,.6,.6],key:[.5,.5,.5],kd:[.55,.84],fog:[1,1,1],rim:[1,1,1],rd:[-.6,-.8],pl:[],exp:1,sc:[.30,.16,.12],sa:.30,sp:null,mob:false,low:false,ga:1};
+  amb:[.6,.6,.6],key:[.5,.5,.5],kd:[.55,.84],fog:[1,1,1],rim:[1,1,1],rd:[-.6,-.8],pl:[],exp:1,sc:[.30,.16,.12],sa:.30,sp:null,mob:false,low:false,ga:1,gr:[0,1]};
 
 function sh(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);return s}
 function prog(vs,fs){const p=gl.createProgram(),a=sh(gl.VERTEX_SHADER,vs),b=sh(gl.FRAGMENT_SHADER,fs);gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
   return {p,a,b,l:{},done:false}}
 function ready(o){if(o.done)return true;if(!gl.getProgramParameter(o.p,gl.LINK_STATUS)){const e=(gl.getShaderInfoLog(o.a)||'')+(gl.getShaderInfoLog(o.b)||'')+(gl.getProgramInfoLog(o.p)||'');throw new Error('phim: '+e)}o.done=true;return true}
 const U_=(o,k)=>k in o.l?o.l[k]:(o.l[k]=gl.getUniformLocation(o.p,k));
-let cur=null;
+let cur=null,kpc=null;
+// máy đang dịch shader ở luồng khác thì đợi xong mới dùng, chữ đang chạy không bị khựng
+const xong=o=>!!o&&(o.done||!kpc||gl.getProgramParameter(o.p,kpc.COMPLETION_STATUS_KHR));
 function use(o){ready(o);if(cur!==o){gl.useProgram(o.p);cur=o}return o}
 
 function mkTex(w,h,data,rep,mip){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
@@ -51,16 +53,18 @@ function initGL(canvas){
   for(let i=0;i<8;i++){gl.enableVertexAttribArray(i+1);gl.vertexAttribPointer(i+1,4,gl.FLOAT,false,NF*4,i*16);gl.vertexAttribDivisor(i+1,1)}
   VAO2=gl.createVertexArray();gl.bindVertexArray(VAO2);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,eb);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   gl.bindVertexArray(null);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
-  texN=noiseTex();texD=fibreTex();return true}
+  kpc=gl.getExtension('KHR_parallel_shader_compile');warm(['paper','glow','trong']);texN=noiseTex();texD=fibreTex();return true}
 
 /* ---------- nạp ảnh ---------- */
-const q_=[];let loading=0;
+const q_=[],treo=[];let loading=0;
+// ảnh của cảnh sau tải ngay, nhưng chỉ đẩy vào bộ nhớ hình khi đoạn mở màn đã chạy xong, để mây và mai vào thật mượt
+const xep=f=>{dangVao()?treo.push(f):f()};
 function pump(){while(loading<3&&q_.length){const [nm,o]=q_.shift();loading++;const im=new Image();im.decoding='async';im.onload=()=>{const fin=()=>{try{
       if(!dead&&gl&&!gl.isContextLost()){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);const r=o.rep?gl.REPEAT:gl.CLAMP_TO_EDGE;
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,r);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,r);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
         o.t=t;o.w=im.naturalWidth;o.h=im.naturalHeight;o.ok=true}}catch(e){o.bad=true}
-      loading--;pump();if(o.cb)o.cb()};(im.decode?im.decode().then(fin,fin):fin())};
+      loading--;pump();if(o.cb)o.cb()};const f=()=>xep(fin);im.decode?im.decode().then(f,f):f()};
     im.onerror=()=>{o.bad=true;loading--;pump()};im.src=DIR+nm}}
 // mặt trống đồng: dựng thẳng từ hình vector có sẵn trong trang (khỏi tải ảnh), không được thì mới dùng tệp dự phòng
 function napTrong(o,duPhong){
@@ -80,7 +84,7 @@ let stamp=0;
 function common(o,lights){
   if(o.k===stamp)return;o.k=stamp;const u=k=>U_(o,k);
   gl.uniform4f(u('uCam'),st.cam[0],st.cam[1],st.cam[2],0);gl.uniform4f(u('uPar'),st.par[0],st.par[1],st.par[2]||0,0);gl.uniform4f(u('uView'),st.ox,st.oy,st.u,0);gl.uniform2f(u('uRes'),st.W,st.H);gl.uniform2f(u('uCtr'),st.ctr[0],st.ctr[1]);gl.uniform1f(u('uT'),st.T);
-  gl.uniform3fv(u('uAmb'),st.amb);gl.uniform3fv(u('uKey'),st.key);gl.uniform3fv(u('uFog'),st.fog);gl.uniform3fv(u('uRim'),st.rim);gl.uniform2fv(u('uKd'),st.kd);gl.uniform2fv(u('uRd'),st.rd);gl.uniform1f(u('uExp'),st.exp);
+  gl.uniform3fv(u('uAmb'),st.amb);gl.uniform3fv(u('uKey'),st.key);gl.uniform3fv(u('uFog'),st.fog);gl.uniform3fv(u('uRim'),st.rim);gl.uniform2fv(u('uKd'),st.kd);gl.uniform2fv(u('uRd'),st.rd);gl.uniform1f(u('uExp'),st.exp);gl.uniform2f(u('uGr'),st.gr[0],st.gr[1]);
   const np=min(4,st.pl.length);gl.uniform1i(u('uNp'),np);if(np){const a=new Float32Array(16),b=new Float32Array(12);for(let i=0;i<np;i++){const p=st.pl[i];a.set(p.slice(0,4),i*4);b.set(p.slice(4,7),i*3)}gl.uniform4fv(u('uPl'),a);gl.uniform3fv(u('uPc'),b)}
   gl.uniform4f(u('uClip'),st.clip[0]*st.dpr,(st.H-st.clip[1])*st.dpr,st.clip[2]*st.dpr,0);gl.uniform1f(u('uDs'),1/290);
 }
@@ -92,8 +96,8 @@ function set(o){flush();Object.assign(st,o);touch()}
 let atA=null,atB=null;
 function flush(){
   if(!n)return;const o=use(PS);common(o);
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atA?atA.t:texN);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,atB?atB.t:texN);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texD);
-  gl.uniform1i(U_(o,'uA'),0);gl.uniform1i(U_(o,'uB'),1);gl.uniform1i(U_(o,'uD'),2);gl.uniform4f(U_(o,'uAt'),atA?atA.w:1,atA?atA.h:1,atB?atB.w:1,atB?atB.h:1);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atA&&atA.ok?atA.t:texN);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,atB&&atB.ok?atB.t:texN);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texD);
+  gl.uniform1i(U_(o,'uA'),0);gl.uniform1i(U_(o,'uB'),1);gl.uniform1i(U_(o,'uD'),2);gl.uniform4f(U_(o,'uAt'),atA&&atA.ok?atA.w:1,atA&&atA.ok?atA.h:1,atB&&atB.ok?atB.w:1,atB&&atB.ok?atB.h:1);
   gl.bindVertexArray(VAO);gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,buf,0,n*NF);gl.drawElementsInstanced(gl.TRIANGLES,nIdx,gl.UNSIGNED_SHORT,0,n);nDraw++;n=0}
 const W3=[1,1,1];
 let iso=0;

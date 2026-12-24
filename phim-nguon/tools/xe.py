@@ -9,7 +9,7 @@ def paint(sp,m,rc,c0,c1,hl=(.18,.07,.55),t=2.2,edge=.6,extra=None):
     sp.sheet(m,np.clip(c,0,1.2),rc,t=t,curl=.03,cw=4,edge=edge,mott=.03)
 def xe(reg,L=(.45,.89)):
     # thùng sau: sàn, vách, cành mai
-    sp=reg('xa',Sp((190,486,690,690),2.0,L=L)); 
+    sp=reg('xa',Sp((170,470,696,690),2.0,L=L)); 
     for a,b,c,d_,w0,w1 in (((232,654),(226,600),(250,560),(238,520),8,4),((238,560),(256,548),(270,530),(272,512),4.6,2.4),((234,600),(214,590),(206,574),(204,560),4.6,2.4)):
         bz=[tuple((1-t)**3*a[k]+3*(1-t)**2*t*b[k]+3*(1-t)*t*t*c[k]+t**3*d_[k] for k in (0,1)) for t in np.linspace(0,1,22)]; A=[];B=[]
         for i,(x,y) in enumerate(bz):
@@ -17,8 +17,8 @@ def xe(reg,L=(.45,.89)):
         m,rc=sp.poly(A+B[::-1]); sp.sheet(m,srgb('#80502E'),rc,t=1.2,curl=.12,cw=3)
     for p in prims(sym='xe-a'):
         pass
-    for i,(x,y,r) in enumerate(((238,520,20),(272,512,18),(204,560,18),(252,548,16),(228,588,14))): mai(sp,x,y,r,rot=i*.7,seed=60+i)
-    mai(sp,222,584,8,bud=True,seed=1); mai(sp,262,528,8,bud=True,seed=2)
+    for x,y,a,sd in ((219,577,-.9,1),(262,529,.5,2),(243,566,.8,3)): mai(sp,x,y,7.5,bud=True,rot=a,seed=sd)
+    for i,(x,y,r) in enumerate(((238,520,20),(272,512,18),(204,560,18),(252,548,16),(230,592,14))): mai(sp,x,y,r,rot=i*.7,seed=60+i)
     m,rc=rect(sp,648,556,20,104,2); paint(sp,m,rc,'#CC402D','#B33424',hl=(.06,.03,.3))
     plank(sp,216,650,452,28,'#A67A54',r=4,t=2.4,seed=3)
     # thân trước: thành thùng, cabin
@@ -34,7 +34,7 @@ def xe(reg,L=(.45,.89)):
     def cab(c): c.move_to(668,712); c.line_to(668,566); c.curve_to(668,548,676,540,694,540); c.line_to(770,540); c.curve_to(792,540,802,546,812,566); c.line_to(842,636); c.curve_to(849,646,852,654,852,668); c.line_to(852,712); c.close_path(); c.fill()
     m,rc=sp.draw(cab,(666,538,854,714)); paint(sp,m,rc,'#E45A42','#CC402D',hl=(.10,.05,.5),t=2.4)
     # hốc bánh, khe cửa
-    for cx in (320,770): m,rc=sp.draw(lambda c:(c.arc(cx,750,60,math.pi,0),c.fill()),(cx-61,688,cx+61,724)); sp.sheet(blur(m,.8*sp.S),srgb('#5E4C44'),rc,t=0,curl=0,edge=0)
+    for cx in (320,770): m,rc=sp.draw(lambda c:(c.rectangle(cx-61,680,122,32),c.clip(),c.arc(cx,750,60,math.pi,0),c.fill()),(cx-61,688,cx+61,711)); sp.sheet(m,srgb('#5E4C44'),rc,t=0,curl=0,edge=0)
     m,rc=sp.draw(lambda c:(c.set_line_width(2),c.move_to(684,552),c.line_to(684,700),c.stroke()),(682,550,686,702)); sp.spray(srgb('#9A2A1C'),m*.6,rc)
     m,rc=sp.draw(lambda c:(c.set_line_width(2),c.move_to(816,640),c.line_to(818,700),c.stroke()),(812,638,822,702)); sp.spray(srgb('#9A2A1C'),m*.5,rc)
     # kính: trời, mây, người lái đội nón
