@@ -51,7 +51,10 @@ const thuOf=o=>Math.max(0,(o.got_amount||0)-(shipBy(o)==='tru-cod'?o.ship_cost||
 const kdOut=c=>sum(D.expenses.filter(e=>e.campaign_id===c.id&&e.paid),e=>e.amount)+sum(D.orders.filter(o=>o.campaign_id===c.id&&DONE(o.status)&&shipBy(o)==='tk-kd'),o=>o.ship_cost);
 const capLeft=c=>linked(c)&&c.sn_capital!=null?c.sn_capital-kdOut(c):null;
 /* 21/12/2026: số dư ngân hàng thật của TK KINH DOANH LÀNH do Sơn Nga Family gửi sang (SePay). Các chiến dịch đang chạy dùng chung tài khoản,
-   nên so ngân hàng với sổ cả tài khoản. Lệch dưới 1.000đ coi là khớp, như Sơn Nga. Chỉ hiện lệch, không tự sửa sổ. */
+   nên so ngân hàng với sổ cả tài khoản. Chỉ hiện lệch, không tự sửa sổ.
+   25/12/2026: so đến từng đồng, lệch bao nhiêu hiện bấy nhiêu (trước đó bỏ qua dưới 1.000đ nên lệch 971đ vẫn báo Khớp sổ).
+   Ngân hàng nhiều hơn sổ dưới LAI đồng thường là lãi tiền gửi: vẫn ghi rõ số lệch, chỉ không tô màu cảnh báo. */
+const LAI=10000;
 const bankTk=()=>(D.bank||[]).find(b=>b.account==='tkkd'&&b.balance!=null)||null;
 const tkCamps=()=>D.campaigns.filter(x=>linked(x)&&x.status!=='settled'&&x.sn_capital!=null);
 const tkBook=()=>sum(tkCamps(),capLeft);
@@ -271,13 +274,15 @@ function tkCard(c,v){
       <span class="xs">Đã chi ${vnd(v.cost)} (${pct(v.cost/v.budget)})${unpaid?' · chờ trả '+vnd(unpaid):''}</span></div></section>`;
   }
   const tot=c.sn_capital,out=kdOut(c),paid=sum(v.ex.filter(e=>e.paid),e=>e.amount),ship=out-paid,left=tot-out,after=left-unpaid;
-  const b=bankTk(),cs=tkCamps(),many=cs.length>1,book=tkBook(),d=b?b.balance-book:null,ok=d!=null&&Math.abs(d)<1000;
-  const late=b?v.ex.filter(e=>e.paid&&Date.parse(e.updated_at||e.created_at||'')>Date.parse(b.at)).length:0;
-  const tag=!b?'<span class="tg">Chưa có số ngân hàng</span>':ok?`<span class="tg tg--pos">${P(I.check,14)}Khớp sổ</span>`:`<span class="tg tg--warn">Lệch ${d>0?'+':'−'}${vnd(Math.abs(d))}</span>`;
+  const b=bankTk(),cs=tkCamps(),many=cs.length>1,book=tkBook(),d=b?b.balance-book:null,ok=d===0,nho=d>0&&d<LAI;
+  // Khoản chi ghi sau giờ giao dịch chỉ giải thích được khi ngân hàng nhiều hơn sổ ít nhất bằng tổng các khoản đó
+  const sau=b?v.ex.filter(e=>e.paid&&Date.parse(e.updated_at||e.created_at||'')>Date.parse(b.at)):[],late=d>0&&sum(sau,e=>e.amount)<=d?sau.length:0;
+  const tag=!b?'<span class="tg">Chưa có số ngân hàng</span>':ok?`<span class="tg tg--pos">${P(I.check,14)}Khớp sổ</span>`:`<span class="tg${nho?'':' tg--warn'}">Lệch ${d>0?'+':'−'}${vnd(Math.abs(d))}</span>`;
   const why=!b?'Số dư sang từ Sơn Nga Family khi tài khoản có giao dịch mới, hoặc ở lần đồng bộ tới.'
-    :ok?`Ngân hàng khớp với sổ${many?' cả tài khoản':''}.`
+    :ok?`Ngân hàng khớp với sổ${many?' cả tài khoản':''} từng đồng.`
+    :nho?`Ngân hàng nhiều hơn sổ ${vnd(d)}. Số lẻ nhỏ như vậy thường là lãi tiền gửi ngân hàng tự trả vào tài khoản.`
     :d<0?`Ngân hàng ít hơn sổ ${vnd(-d)}. Thường do có khoản đã chi từ tài khoản này chưa ghi ở Chi phí, hoặc phí ship trả từ tài khoản chưa ghi vào đơn.`
-    :`Ngân hàng nhiều hơn sổ ${vnd(d)}. Thường do khoản ghi Đã trả nhưng chưa chuyển tiền, vốn Sơn Nga vừa chuyển chưa đồng bộ sang, hoặc khách chuyển nhầm vào tài khoản này.`;
+    :`Ngân hàng nhiều hơn sổ ${vnd(d)}. Thường do khoản ghi Đã trả nhưng chưa chuyển tiền, vốn Sơn Nga vừa chuyển chưa đồng bộ sang, tiền hoàn lại chưa trừ vào khoản chi, hoặc khách chuyển nhầm vào tài khoản này.`;
   return `<section class="cd tk"><div class="hd"><div><h3>Tiền còn lại</h3><p class="s">TK KINH DOANH LÀNH · vốn đã cấp trừ tiền đã chi từ tài khoản</p></div>${tag}</div>
   <div class="tk__g">
     <div class="tk__c"><span class="cap">Còn lại theo sổ / tổng vốn</span>
@@ -285,7 +290,7 @@ function tkCard(c,v){
       ${bar(tot?left/tot:0,left<Math.max(1000000,tot*.1)?'var(--kim)':'var(--la)')}
       <span class="xs">Đã trả từ tài khoản ${vnd(out)} (${pct(tot?out/tot:null)})${ship>0?` · gồm phí ship ${vnd(ship)}`:''}</span>
       ${unpaid?`<span class="xs ${after<0?'neg':'warn'}">Chờ trả ${vnd(unpaid)} · ${after<0?'thiếu '+vnd(-after)+', cần xin thêm vốn':'trả hết còn '+vnd(after)}</span>`:''}</div>
-    <div class="tk__c tk__nh${b?ok?' is-ok':' is-lech':''}"><span class="cap">${b?'<i class="live" aria-hidden="true"></i>':''}Số dư ngân hàng</span>
+    <div class="tk__c tk__nh${ok?' is-ok':b&&!nho?' is-lech':''}"><span class="cap">${b?'<i class="live" aria-hidden="true"></i>':''}Số dư ngân hàng</span>
       <div class="tk__n"><b>${b?vnd(b.balance):'—'}</b></div>
       <span class="xs">${b?`Từ Sơn Nga Family (SePay) · giao dịch lúc ${ft(b.at)}`:'Chưa nhận số dư từ Sơn Nga Family'}</span>
       <p class="tk__v">${why}${b&&!ok&&late?` Có ${late} khoản chi ghi sau giờ giao dịch này.`:''}</p></div>
