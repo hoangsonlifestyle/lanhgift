@@ -97,7 +97,7 @@ async function save(action,id,data){
   if(action==='order'){upsert(D.orders,j.row);D.orders.sort((a,b)=>b.created_at.localeCompare(a.created_at));seen.add(j.row.id)}
   else if(action==='expense'){upsert(D.expenses,j.row);D.expenses.sort((a,b)=>b.spent_on.localeCompare(a.spent_on)||b.id-a.id)}
   else if(action==='campaign'){upsert(D.campaigns,j.row);D.campaigns.sort((a,b)=>a.id-b.id)}
-  else if(action==='expense-delete'){D.expenses=D.expenses.filter(e=>e.id!==j.id);if(D.stock_moves.some(m=>m.expense_id===j.id))D.stock_moves=D.stock_moves.map(m=>m.expense_id===j.id?{...m,expense_id:null}:m)}
+  else if(action==='expense-delete'){D.expenses=D.expenses.filter(e=>e.id!==j.id);if(D.stock_moves.some(m=>m.expense_id===j.id||m.deposit_expense_id===j.id))D.stock_moves=D.stock_moves.map(m=>m.expense_id===j.id?{...m,expense_id:null}:m.deposit_expense_id===j.id?{...m,deposit_expense_id:null}:m)}
   else if(action==='sources')D.sources=j.sources;
   else if(action==='capreq'){upsert(D.capital_requests,j.row);D.capital_requests.sort((a,b)=>b.id-a.id)}
   else if(action==='capreq-cancel'){const r=D.capital_requests.find(x=>x.id===j.id);if(r)r.status='huy'}
@@ -266,24 +266,29 @@ function tkCard(c,v){
   if(!c||c.status==='settled')return '';
   const bar=(r,col)=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,Math.round(r*100)))}%;background:${col}"></i></span>`;
   const unpaid=sum(v.ex.filter(e=>!e.paid),e=>e.amount);
+  // 29/12/2026: tiền đã nhập ở Hàng và kho mà chưa có khoản chi thì sổ chưa trừ, nói rõ ngay ở đây và cho ghi một lần
+  const CG=CD.chuaGhi(c),cg=sum(CG,o=>o.v),nhac=left=>cg?CD.al({k:'kim',i:I.alert,t:`${vnd(cg)} đã chi ở Hàng và kho, chưa ghi vào Chi phí`,
+    s:`Gồm ${CG.length} khoản${CG.every(o=>o.m.status==='dat')?' tiền cọc':''}. Số còn lại theo sổ chưa trừ phần này, ghi xong còn ${vnd(left-cg)}.`,go:['Ghi vào Chi phí','data-cd="ghichi"']}):'';
   if(!linked(c)||c.sn_capital==null){
     if(!v.budget)return '';
     const left=v.budget-v.cost;
-    return `<section class="cd tk"><div class="hd"><div><h3>Tiền còn lại</h3><p class="s">Theo ngân sách · chiến dịch chưa nối Sơn Nga Family nên chưa có vốn và số dư ngân hàng</p></div></div>
+    return `<section class="cd tk"><div class="hd"><div><h3>Tiền còn lại</h3><p class="s">Theo ngân sách · chiến dịch chưa nối Sơn Nga Family nên chưa có vốn và số dư ngân hàng</p></div></div>${nhac(left)}
     <div class="tk__c"><span class="cap">Còn lại / ngân sách</span><div class="tk__n"><b class="${left<0?'neg':''}">${vnd(left)}</b><span>/ ${vnd(v.budget)}</span></div>${bar(left/v.budget,left<v.budget*.1?'var(--kim)':'var(--la)')}
       <span class="xs">Đã chi ${vnd(v.cost)} (${pct(v.cost/v.budget)})${unpaid?' · chờ trả '+vnd(unpaid):''}</span></div></section>`;
   }
   const tot=c.sn_capital,out=kdOut(c),paid=sum(v.ex.filter(e=>e.paid),e=>e.amount),ship=out-paid,left=tot-out,after=left-unpaid;
-  const b=bankTk(),cs=tkCamps(),many=cs.length>1,book=tkBook(),d=b?b.balance-book:null,ok=d===0,nho=d>0&&d<LAI;
+  const b=bankTk(),cs=tkCamps(),many=cs.length>1,book=tkBook(),d=b?b.balance-book:null,ok=d===0,nho=d>0&&d<LAI,cgT=sum(cs,x=>sum(CD.chuaGhi(x),o=>o.v));
   // Khoản chi ghi sau giờ giao dịch chỉ giải thích được khi ngân hàng nhiều hơn sổ ít nhất bằng tổng các khoản đó
   const sau=b?v.ex.filter(e=>e.paid&&Date.parse(e.updated_at||e.created_at||'')>Date.parse(b.at)):[],late=d>0&&sum(sau,e=>e.amount)<=d?sau.length:0;
   const tag=!b?'<span class="tg">Chưa có số ngân hàng</span>':ok?`<span class="tg tg--pos">${P(I.check,14)}Khớp sổ</span>`:`<span class="tg${nho?'':' tg--warn'}">Lệch ${d>0?'+':'−'}${vnd(Math.abs(d))}</span>`;
   const why=!b?'Số dư sang từ Sơn Nga Family khi tài khoản có giao dịch mới, hoặc ở lần đồng bộ tới.'
     :ok?`Ngân hàng khớp với sổ${many?' cả tài khoản':''} từng đồng.`
     :nho?`Ngân hàng nhiều hơn sổ ${vnd(d)}. Số lẻ nhỏ như vậy thường là lãi tiền gửi ngân hàng tự trả vào tài khoản.`
+    :d<0&&cgT&&cgT<=-d?`Ngân hàng ít hơn sổ ${vnd(-d)}. Trong đó ${vnd(cgT)} là phần chưa ghi chi ở trên${-d-cgT>=1?`, còn ${vnd(-d-cgT)} chưa rõ, có thể là khoản đã trả hoặc chuyển đi từ tài khoản này mà chưa nhập vào đây`:''}.`
     :d<0?`Ngân hàng ít hơn sổ ${vnd(-d)}. Thường do có khoản đã chi từ tài khoản này chưa ghi ở Chi phí, hoặc phí ship trả từ tài khoản chưa ghi vào đơn.`
     :`Ngân hàng nhiều hơn sổ ${vnd(d)}. Thường do khoản ghi Đã trả nhưng chưa chuyển tiền, vốn Sơn Nga vừa chuyển chưa đồng bộ sang, tiền hoàn lại chưa trừ vào khoản chi, hoặc khách chuyển nhầm vào tài khoản này.`;
   return `<section class="cd tk"><div class="hd"><div><h3>Tiền còn lại</h3><p class="s">TK KINH DOANH LÀNH · vốn đã cấp trừ tiền đã chi từ tài khoản</p></div>${tag}</div>
+  ${nhac(left)}
   <div class="tk__g">
     <div class="tk__c"><span class="cap">Còn lại theo sổ / tổng vốn</span>
       <div class="tk__n"><b class="${left<0?'neg':''}">${vnd(left)}</b><span>/ ${vnd(tot)}</span></div>

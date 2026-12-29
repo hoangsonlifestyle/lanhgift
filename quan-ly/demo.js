@@ -194,7 +194,7 @@ function handle(db,method,body){
   if(b.action==='order')return {row:saveOrder(db,id,b.data||{})};
   if(b.action==='expense')return {row:saveExpense(db,id,b.data||{})};
   if(b.action==='campaign')return {row:saveCampaign(db,id,b.data||{})};
-  if(b.action==='expense-delete'){const e=db.expenses.find(x=>x.id===id);if(!e)err('not_found');editable(db,e.campaign_id);db.expenses=db.expenses.filter(x=>x.id!==id);return {id}}
+  if(b.action==='expense-delete'){const e=db.expenses.find(x=>x.id===id);if(!e)err('not_found');editable(db,e.campaign_id);db.expenses=db.expenses.filter(x=>x.id!==id);db.stock_moves.forEach(m=>{if(m.expense_id===id)m.expense_id=null;if(m.deposit_expense_id===id)m.deposit_expense_id=null});return {id}}
   if(b.action==='capreq'){const d=b.data||{},c=camp(db,d.campaign_id);if(!c)err('invalid_campaign');if(c.status==='settled')err('locked');
     const n=num(d.amount,2e9);if(!n||n<1000)err('invalid_amount');
     let r=db.capital_requests.find(x=>x.campaign_id===c.id&&x.status==='cho-duyet');
