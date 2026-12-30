@@ -109,7 +109,7 @@ function create(T){
   const tasks=[tkk('Chốt nhà cung cấp mứt',-18,'Hàng',1),tkk('Chụp ảnh hai set mẫu',-12,'Nội dung',1),tkk('Nhận hàng đợt 1',-9,'Hàng',1),tkk('Gọi lại khách cũ',-1,'Trực tiếp'),tkk('Email nhắc ưu đãi',1,'Email',2),tkk('Quay 3 video TikTok',3,'TikTok',2),tkk('Quyết mua đợt 2',6,'Hàng',0,1),tkk('Chốt đơn đi tỉnh',21,'Hàng',0,1),tkk('Tắt quảng cáo',26,'Facebook')];
   orders.forEach(o=>o.packed_at=null);
   const notes=[{id:1,campaign_id:2,on_date:day(2),text:'Nhắc khách cũ chốt đơn (minh hoạ)',created_at:at(5,9)},{id:2,campaign_id:2,on_date:day(9),text:'Kiểm lại hàng đợt 2 trước khi nhận (minh hoạ)',created_at:at(5,9)}];
-  return {campaigns,sources:clone(SRC),orders,expenses,capital_requests,sync_items,sync_runs,bank,plans,materials,stock_moves,tasks,groups,notes,seq:{o:id,e:eid,c:2,r:2,m:mid,s:sid,t:tid,p:1,g:3,n:2},first:true};
+  return {campaigns,sources:clone(SRC),orders,expenses,capital_requests,sync_items,sync_runs,bank,plans,materials,stock_moves,tasks,groups,notes,contents:[],seq:{o:id,e:eid,c:2,r:2,m:mid,s:sid,t:tid,p:1,g:3,n:2},first:true};
 }
 const shipBy=o=>{const k=o.ship_cost||0;if(k<=0)return 'none';if(o.status==='hoan-hang')return 'tk-kd';const b=o.ship_paid_by||(o.pay_method==='cod'?'tru-cod':'tk-kd');return b==='tru-cod'&&(o.got_amount||0)>=k?'tru-cod':'tk-kd'};
 const kdOut=(db,c,skip)=>db.expenses.filter(e=>e.campaign_id===c.id&&e.paid&&e.id!==skip).reduce((t,e)=>t+e.amount,0)
@@ -189,7 +189,7 @@ function saveCampaign(db,id,d){
   return clone(c);
 }
 function handle(db,method,body){
-  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,bank:db.bank||[],plans:db.plans,materials:db.materials,stock_moves:db.stock_moves,tasks:db.tasks,groups:db.groups,notes:db.notes||[],gviec:{on:true,email:'email-minh-hoa@example.com',list:'Lành Gift',ok_at:new Date().toISOString(),err:null,links:db.tasks.filter(t=>t.status!=='done').map(t=>({id:t.id,web:null,g:false}))},at:new Date().toISOString()});
+  if(method==='GET')return clone({campaigns:db.campaigns,sources:db.sources,orders:db.orders,expenses:db.expenses,capital_requests:db.capital_requests,sync_items:db.sync_items,sync_runs:db.sync_runs,bank:db.bank||[],plans:db.plans,materials:db.materials,stock_moves:db.stock_moves,tasks:db.tasks,groups:db.groups,notes:db.notes||[],contents:db.contents||[],gviec:{on:true,email:'email-minh-hoa@example.com',list:'Lành Gift',ok_at:new Date().toISOString(),err:null,links:db.tasks.filter(t=>t.status!=='done').map(t=>({id:t.id,web:null,g:false}))},at:new Date().toISOString()});
   const b=body||{},id=b.id==null?null:+b.id;
   if(b.action==='order')return {row:saveOrder(db,id,b.data||{})};
   if(b.action==='expense')return {row:saveExpense(db,id,b.data||{})};
@@ -261,6 +261,12 @@ function cdSave(db,a,id,d){
   if(a==='task-delete'){db.tasks=db.tasks.filter(x=>x.id!==id);return {task_deleted:id}}
   if(a==='note'){if(!db.notes)db.notes=[];if(!db.seq.n)db.seq.n=0;let n=id==null?{id:++db.seq.n,campaign_id:+d.campaign_id,created_at:new Date().toISOString()}:db.notes.find(x=>x.id===id);if(!n)err('not_found');if('on_date' in d)n.on_date=d.on_date;if('text' in d)n.text=String(d.text||'').trim().slice(0,300);if(!n.on_date)err('invalid_date');if(!n.text)err('invalid_name');if(id==null)db.notes.push(n);return {note:n}}
   if(a==='note-delete'){db.notes=(db.notes||[]).filter(x=>x.id!==id);return {note_deleted:id}}
+  if(a==='content'){if(!db.contents)db.contents=[];const L=db.contents,cid=+d.campaign_id;let v=id!=null?L.find(x=>x.id===id):d.key?L.find(x=>x.campaign_id===cid&&x.key===d.key):null;if(id!=null&&!v)err('not_found');
+    const moi=!v,n=Object.assign(moi?{id:L.reduce((m,x)=>Math.max(m,x.id),0)+1,campaign_id:cid,key:d.key||null,hint:'',post_on:null,hidden:false}:clone(v));
+    ['kind','grp','title','body','hint','post_on','hidden'].forEach(k=>{if(k in d)n[k]=d[k]});n.title=String(n.title||'').trim();n.body=String(n.body||'').trim();n.hint=String(n.hint||'').trim();n.post_on=n.post_on||null;
+    if(!['tra-loi','bai-dang'].includes(n.kind))err('bad_input');if(n.title.length<2||n.title.length>120)err('invalid_title');if(!n.body||n.body.length>6000)err('invalid_body');n.updated_at=new Date().toISOString();
+    if(moi)L.push(n);else L[L.indexOf(v)]=n;return {content:n}}
+  if(a==='content-delete'){const v=(db.contents||[]).find(x=>x.id===id);if(!v)err('not_found');db.contents=db.contents.filter(x=>x!==v);return {content_deleted:id}}
   if(a==='pack'){const o=db.orders.find(x=>x.id===id);if(!o)err('not_found');o.packed_at=d.on?new Date().toISOString():null;return {order:o}}
   if(a==='ad-channel'){const e=db.expenses.find(x=>x.id===id);if(!e)err('not_found');e.ad_channel=d.channel||null;return {expense:e}}
   return null;

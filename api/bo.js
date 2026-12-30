@@ -7,6 +7,8 @@ const SAVE = { order: 'bo2_order_save', expense: 'bo2_expense_save', campaign: '
 // 23/12/2026: thêm receive (nhận hàng đã đặt cọc) và note, note-delete (ghi chú Calendar); thiếu ở đây thì API trả bad_input
 const CD = new Set(['plan', 'material', 'material-prices', 'opening', 'stock', 'stock-delete', 'buy', 'buy-edit', 'buy-link', 'receive', 'group', 'group-delete',
   'task', 'task-delete', 'note', 'note-delete', 'pack', 'ad-channel']);
+// 30/12/2026: Content (câu trả lời khách, bài đăng) của chiến dịch, bảng campaign_contents, hàm bo4_data và bo4_save
+const CT = new Set(['content', 'content-delete']);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function fail(res, e) {
@@ -27,11 +29,13 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       // Dữ liệu màn hình Chiến dịch lỗi thì đơn và chi vẫn phải mở được
-      const [data, more] = await Promise.all([
+      const [data, more, ct] = await Promise.all([
         rpc('bo2_data', { p_key: env('BO_KEY') }),
         rpc('bo3_data', { p_key: env('BO_KEY') }).catch((e) => { console.error('bo3', String(e && e.message)); return null; }),
+        // Phần Content lỗi thì trả null: màn hình vẫn xem và copy bản gốc, chỉ ẩn nút sửa
+        rpc('bo4_data', { p_key: env('BO_KEY') }).catch((e) => { console.error('bo4', String(e && e.message)); return null; }),
       ]);
-      return res.status(200).json(Object.assign(data, more || {}));
+      return res.status(200).json(Object.assign(data, more || {}, { contents: Array.isArray(ct) ? ct : null }));
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
     const b = isObj(req.body) ? req.body : {};
@@ -61,6 +65,11 @@ module.exports = async (req, res) => {
     if (CD.has(b.action)) {
       if (!isObj(b.data) || JSON.stringify(b.data).length > 16000) return res.status(400).json({ error: 'bad_input' });
       const r = await rpc('bo3_save', { p_key: env('BO_KEY'), p_action: b.action, p_id: id, p_data: b.data });
+      return res.status(200).json({ r });
+    }
+    if (CT.has(b.action)) {
+      if (!isObj(b.data) || JSON.stringify(b.data).length > 16000) return res.status(400).json({ error: 'bad_input' });
+      const r = await rpc('bo4_save', { p_key: env('BO_KEY'), p_action: b.action, p_id: id, p_data: b.data });
       return res.status(200).json({ r });
     }
     const fn = SAVE[b.action];

@@ -588,6 +588,41 @@ body.is-drag{-webkit-user-select:none;user-select:none}
   body.is-drag .bv{scroll-snap-type:none}
   .bv__chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none}
 }
+/* 30/12/2026: Content, câu trả lời khách và bài đăng, bấm Copy là dán được */
+.ct-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ct-seg{grid-template-columns:repeat(2,minmax(0,1fr));min-width:310px}
+.ct-seg i,.ct-s__h i{font-style:normal;font-weight:600;opacity:.65;margin-left:6px;font-variant-numeric:tabular-nums}
+.ct-them{margin-left:auto}
+.ct-ds{display:flex;flex-direction:column;gap:22px}
+.ct-s{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ct-s__h{font-size:16px;font-weight:800}
+.ct-g{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:760px){.ct-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+.ct-g:has(.is-mo){align-items:start}
+.ct{background:var(--kem);border:1px solid var(--vien);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ct__h{display:flex;align-items:center;gap:12px}
+.ct__h h4{margin:0;font-size:15px;font-weight:700;line-height:1.35}
+.ct__a{display:flex;gap:7px;font-size:13px;line-height:1.4;color:var(--nhat)}
+.ct__a svg{flex:none;margin-top:1.5px}
+.ct__b{flex:1 1 auto;background:#fff;border:1px solid var(--vien);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;align-items:flex-start}
+.ct__b p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.5;color:var(--muc);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden;width:100%}
+.ct.is-mo .ct__b p{display:block;-webkit-line-clamp:none;overflow:visible}
+.ct mark{background:var(--kim-n);color:var(--kim-d);border-radius:5px;padding:0 3px}
+.ct mark.is-do{background:var(--do-n);color:var(--do-d)}
+.ct__mo,.ct__bo{border:0;background:transparent;padding:0;font-weight:700;font-size:13.5px;color:var(--do-d)}
+.ct__mo{min-height:40px;margin:2px 0 -10px}
+.ct__bo{text-decoration:underline;text-underline-offset:3px}
+.ct__f{display:flex;align-items:center;gap:6px}
+.ct__cp{min-width:124px;background:var(--do-nn);border-color:#F1C3B5;color:var(--do-d)}
+.ct__cp.is-ok,.ct__cp.is-ok:hover{background:var(--la);border-color:var(--la);color:#fff}
+.ct-noi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ct__ta{line-height:1.5}
+.ct__2.is-1{grid-template-columns:minmax(0,1fr)}
+@media (max-width:759px){
+.ct-bar{gap:10px}.ct-seg{flex:1 1 100%;min-width:0}.ct-bar .ksr__f{flex:1 1 0}
+.ct-them{margin:0;width:48px;height:48px;padding:0;flex:none}.ct-them span{display:none}
+.ct__cp{flex:1 1 auto}.ct__b p{font-size:15px;-webkit-line-clamp:5}
+}
 </style>
 </head>
 <body>
@@ -621,6 +656,7 @@ body.is-drag{-webkit-user-select:none;user-select:none}
 </main>
 <div id="sheet-root"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/quan-ly/content.js" defer></script>
 <script src="/quan-ly/chien-dich.js" defer></script>
 <script src="/quan-ly/app.js" defer></script>
 </body>

@@ -3,7 +3,8 @@
 window.LanhCD=K=>{'use strict';
 const {esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,S,dcls,ft,DEMO}=K;
 const D=()=>K.data(),ERR={money:'Số tiền chưa đúng, VD 200000 hoặc 200k.'};
-const SUBS=[['theo-doi','Theo dõi'],['ke-hoach','Kế hoạch'],['gia-cost','Giá cost'],['kho','Hàng và kho'],['viec','Lịch việc'],['lich','Calendar'],['cai-dat','Vốn, cài đặt']];
+// 30/12/2026: Content (câu trả lời khách, bài đăng) nằm ở content.js; file đó không tải được thì ẩn mục này, các mục khác chạy như cũ
+const SUBS=[['theo-doi','Theo dõi'],...(window.LanhCT?[['content','Content']]:[]),['ke-hoach','Kế hoạch'],['gia-cost','Giá cost'],['kho','Hàng và kho'],['viec','Lịch việc'],['lich','Calendar'],['cai-dat','Vốn, cài đặt']];
 const CHOT=['da-xac-nhan','dang-giao','da-giao','da-nhan-tien'];
 const KIND=[['mut','Hũ mứt'],['hang','Hàng khác'],['baobi','Bao bì']],KN=Object.fromEntries(KIND);
 const KC={mut:'var(--do)',hang:'var(--kim)',baobi:'var(--la)',ban:'#7A6656'};
@@ -1228,7 +1229,7 @@ function kApply(){const W=document.querySelector('#main')||document,q=S.kq||'',c
 document.addEventListener('input',e=>{const i=e.target.closest&&e.target.closest('[data-ksearch]');if(i)kFilter(i.value)});
 document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('[data-ksearch]');
   if(i&&e.key==='Escape'&&i.value){e.preventDefault();i.value='';kFilter('');return}
-  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||''))&&!e.target.isContentEditable&&!document.querySelector('#sheet-root.on')){const k=document.querySelector('[data-ksearch]');if(k){e.preventDefault();k.focus();k.select()}}});
+  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||''))&&!e.target.isContentEditable&&!document.querySelector('#sheet-root.on')){const k=document.querySelector('[data-ksearch],[data-ctq]');if(k){e.preventDefault();k.focus();k.select()}}});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-cd]');if(!t)return;const a=t.dataset.cd,id=t.dataset.id!=null?+t.dataset.id:null,c=K.camp();
   if(a==='sub')return goSub(t.dataset.id);
@@ -1249,14 +1250,15 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',async e=>{const t=e.target.closest('[data-cd="tick"]');if(!t)return;taskPut(+t.dataset.id,{status:t.checked?'done':'todo',pos:null})});
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.rg){const c=K.camp();if(c)planInput(c,e.target)}});
 
+const CT=window.LanhCT?window.LanhCT({...K,IC,KQ,AM,WD,dowOf}):null;
 return {SUBS,al,chuaGhi,subNav,costMini,tier,tierPrice,floor,plan,
-  view(c){return ({'theo-doi':rTrack,'ke-hoach':rPlan,'gia-cost':rCost,kho:rStock,viec:rTasks,lich:rCal}[S.sub]||rTrack)(c)},
+  view(c){return ({'theo-doi':rTrack,'ke-hoach':rPlan,'gia-cost':rCost,kho:rStock,viec:rTasks,lich:rCal,content:CT&&CT.view}[S.sub]||rTrack)(c)},
   moved(){const x=mv;mv=false;return x},
   // Google Calendar: gọi sau mỗi lượt tải số liệu, sau khi lưu việc, và khi vừa nối xong quay về
   tick:()=>gvTick(),push:()=>gvSync('push'),noi(k){if(k==='xong'){GV.moi=true;S.gvm=null}else S.gvm=k},
   // Đang kéo thanh ở Kế hoạch thì lượt tự cập nhật 20 giây không vẽ lại màn hình
   // Đang kéo thẻ hoặc đang gõ thẻ mới ở Lịch việc cũng vậy
-  busy(){const a=document.activeElement;if(dg&&dg.on)return true;if(S.tab!=='chien-dich'||!a)return false;return S.sub==='ke-hoach'&&a.dataset&&!!a.dataset.rg||S.sub==='viec'&&!!(a.closest&&a.closest('[data-addform]')&&a.value)},
+  busy(){const a=document.activeElement;if(dg&&dg.on)return true;if(CT&&S.tab==='chien-dich'&&S.sub==='content')return CT.yen();if(S.tab!=='chien-dich'||!a)return false;return S.sub==='ke-hoach'&&a.dataset&&!!a.dataset.rg||S.sub==='viec'&&!!(a.closest&&a.closest('[data-addform]')&&a.value)},
   // Hộp Ghi đơn: gợi ý giá theo bậc; hỏi lại khi bán dưới giá sàn
   underFloor(c,items){return items.map(i=>({i,f:floor(c,i.code)})).filter(x=>x.f&&x.i.price<x.f)},
   merge(j){const d=D(),up=(L,r)=>{const i=L.findIndex(x=>x.id===r.id);if(i>=0)L[i]=r;else L.push(r)};
@@ -1271,5 +1273,6 @@ return {SUBS,al,chuaGhi,subNav,costMini,tier,tierPrice,floor,plan,
     if(j.group){if(!d.groups)d.groups=[];up(d.groups,j.group)}if(j.group_deleted&&d.groups)d.groups=d.groups.filter(x=>x.id!==j.group_deleted);
     if(j.task)up(d.tasks,j.task);if(j.task_deleted)d.tasks=d.tasks.filter(x=>x.id!==j.task_deleted);
     if(j.note){if(!d.notes)d.notes=[];up(d.notes,j.note)}if(j.note_deleted&&d.notes)d.notes=d.notes.filter(x=>x.id!==j.note_deleted);
+    if(j.content){if(!d.contents)d.contents=[];up(d.contents,j.content)}if(j.content_deleted&&d.contents)d.contents=d.contents.filter(x=>x.id!==j.content_deleted);
     if(j.order)up(d.orders,j.order);if(j.expense)up(d.expenses,j.expense)}};
 };
