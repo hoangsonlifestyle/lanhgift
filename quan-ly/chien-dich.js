@@ -4,7 +4,7 @@ window.LanhCD=K=>{'use strict';
 const {esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,S,dcls,ft,DEMO}=K;
 const D=()=>K.data(),ERR={money:'Số tiền chưa đúng, VD 200000 hoặc 200k.'};
 // 30/12/2026: Content (câu trả lời khách, bài đăng) nằm ở content.js; file đó không tải được thì ẩn mục này, các mục khác chạy như cũ
-const SUBS=[['theo-doi','Theo dõi'],...(window.LanhCT?[['content','Content']]:[]),['ke-hoach','Kế hoạch'],['gia-cost','Giá cost'],['kho','Hàng và kho'],['viec','Lịch việc'],['lich','Calendar'],['cai-dat','Vốn, cài đặt']];
+const SUBS=[['theo-doi','Theo dõi'],['ke-hoach','Kế hoạch'],['gia-cost','Giá cost'],['kho','Hàng và kho'],['viec','Lịch việc'],['lich','Calendar'],...(window.LanhCT?[['content','Content']]:[]),['cai-dat','Vốn, cài đặt']];
 const CHOT=['da-xac-nhan','dang-giao','da-giao','da-nhan-tien'];
 const KIND=[['mut','Hũ mứt'],['hang','Hàng khác'],['baobi','Bao bì']],KN=Object.fromEntries(KIND);
 const KC={mut:'var(--do)',hang:'var(--kim)',baobi:'var(--la)',ban:'#7A6656'};

@@ -1,5 +1,5 @@
 -- 2026-12-30 · Content của chiến dịch: câu trả lời khách và bài đăng Sơn sửa, tự viết hoặc ẩn trên Lành Quản Lý.
--- CHƯA áp dụng, chờ Sơn duyệt. Tên migration: content_2026_12_30.
+-- Đã áp dụng 30/12/2026 lúc 11:24 (Sơn duyệt production). Tên migration: content_2026_12_30.
 -- Bản gốc nằm trong quan-ly/content.js. Bảng này chỉ giữ phần khác bản gốc: key trùng mã mẫu gốc = bản Sơn sửa (hoặc ẩn), key trống = mẫu Sơn tự viết.
 -- Chỉ thêm mới một bảng và hai hàm, không đổi bảng, hàm nào đang chạy.
 create table if not exists public.campaign_contents (

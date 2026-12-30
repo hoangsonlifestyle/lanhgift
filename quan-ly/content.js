@@ -86,6 +86,11 @@ Khách tặng nhiều người khác nhau thì lấy cả 2 set trong một đơ
 • Táo ta sấy dẻo: dẻo, ngọt thanh
 
 Set Sum Vầy có 3 vị đầu. Set Đoàn Viên có sấu, mơ cam thảo, mận và táo ạ.`],
+['tl-doi-vi','mut','“Đổi vị mứt trong set được không?”','',
+`Dạ mứt trong mỗi set Lành phối sẵn rồi nên chưa đổi vị được ạ, khách thông cảm giúp Lành nha 🙏
+🔴 Set Sum Vầy: sấu giòn chua cay, mơ cam thảo, mơ nho vàng
+🟡 Set Đoàn Viên: sấu giòn chua cay, mơ cam thảo, mận vàng dẻo rừng, táo ta sấy dẻo
+Khách thích vị nào hơn để Lành gợi ý set hợp nha?`],
 ['tl-mut-vi','mut','“Mứt có ngọt quá không, có cay không?”','',
 `Dạ mứt năm nay đa phần chua ngọt, dễ nhâm nhi khách ơi. Riêng hũ sấu giòn có vị cay, nhà có em bé hoặc người không ăn cay thì khách dặn người nhận giúp Lành nha 🌶️`],
 ['tl-tra','mut','“Trà hoa đậu biếc pha sao?”','',
@@ -93,10 +98,11 @@ Set Sum Vầy có 3 vị đầu. Set Đoàn Viên có sấu, mơ cam thảo, m�
 Khách thích ngọt thì thêm chút mật ong nha.`],
 ['tl-han-dung','mut','“Để được bao lâu, bảo quản sao?”','',
 `Dạ mứt dùng trong 1 năm, khách để nơi thoáng mát, tránh nắng là được ạ. Mở nắp rồi thì đậy kín lại và dùng sớm cho ngon nha 🌿`],
-['tl-dung-tich','mut','“Mỗi hũ bao nhiêu gram?”','Gửi kèm ảnh nhãn hũ',
-`Dạ Lành tính theo dung tích hũ: Set Sum Vầy là hũ 250ml, Set Đoàn Viên là hũ 500ml ạ. Mỗi loại mứt nặng nhẹ khác nhau, nên Lành gửi ảnh nhãn từng hũ để khách xem cho chính xác nha.`],
-['tl-thanh-phan','mut','“Có chất bảo quản không, mứt làm ở đâu?”','Gửi kèm ảnh nhãn hũ, chỉ trả lời đúng như nhãn ghi',
-`Dạ thành phần, nơi sản xuất và hạn dùng có trên nhãn từng hũ ạ. Lành gửi ảnh nhãn để khách đọc kỹ nha. Khách hoặc người nhận cần tránh món nào thì nói Lành kiểm giúp trước khi gói ạ.`],
+['tl-dung-tich','mut','“Mỗi hũ bao nhiêu gram?”','',
+`Dạ hũ mứt nhà Lành tính theo dung tích ạ: Set Sum Vầy là hũ 250ml, Set Đoàn Viên là hũ 500ml, to gấp đôi, cả nhà nhâm nhi mấy ngày Tết luôn khách ơi 🌿`],
+['tl-thanh-phan','mut','“Thành phần mứt có gì?”','Khách hỏi chất bảo quản, nơi sản xuất: gửi ảnh nhãn hũ, trả lời đúng như nhãn ghi',
+`Dạ thành phần chính là trái cây đúng như tên từng hũ ạ: sấu, mơ, nho vàng, mận vàng và táo ta.
+Khách cần xem kỹ hơn thì Lành chụp nhãn từng hũ gửi khách liền. Khách hoặc người nhận kiêng món nào thì nói Lành kiểm giúp trước khi gói nha 🌿`],
 ['tl-suc-khoe','mut','“Người tiểu đường, mẹ bầu, em bé dùng được không?”','Không tư vấn thay bác sĩ',
 `Dạ mứt có đường, nên người tiểu đường hoặc đang ăn kiêng thì khách hỏi bác sĩ trước giúp Lành nha. Mẹ bầu và người đang uống thuốc cũng nên hỏi bác sĩ trước khi dùng trà hoa đậu biếc ạ.
 Em bé ăn mứt thì người lớn xem kỹ có hạt không, bỏ hạt và xé nhỏ rồi mới cho bé ăn nha 🙏`],
@@ -120,7 +126,7 @@ Khách đặt chậm nhất 28/01 để quà kịp về trước Tết nha. Cho 
 `Dạ cứ 2 giỏ là một phí ship ạ. 3 đến 4 giỏ gửi về cùng một chỗ là 2 phí: nội thành 60.000đ, đi tỉnh 100.000đ.
 Mỗi giỏ gửi một nơi thì Lành tính ship theo từng địa chỉ. Khách gửi danh sách nơi nhận, Lành cộng sẵn cho khách xem trước nha.`,{den:'2027-01-29'}],
 ['tl-thanh-toan','ship','“Có phải chuyển khoản trước không?”','',
-`Dạ không cần đâu khách ơi. Khách nhận quà rồi mới thanh toán, gồm tiền quà và phí ship ạ 🌿`],
+`Dạ không cần đâu khách ơi. Khách nhận quà rồi mới thanh toán, gồm tiền quà và phí ship ạ. Khách muốn chuyển khoản trước cũng được nha 🌿`],
 ['tl-giam-gia','ship','“Có giảm giá không shop?”','Sửa lại khi Lành mở ưu đãi',
 `Dạ 2 set đang bán theo giá niêm yết: Sum Vầy {giá Sum Vầy}, Đoàn Viên {giá Đoàn Viên} ạ. Khi nào có ưu đãi, Lành đăng liền trên page để cả nhà cùng biết nha.
 Mẹo nhỏ cho khách: gom 2 giỏ gửi về cùng một chỗ thì chỉ tốn một phí ship ạ 🌿`],
@@ -148,13 +154,17 @@ Lành báo lại tổng tiền với phí ship rồi lên đơn liền ạ 🎁`
 • Trả khi nhận hàng: [tiền quà] + ship [phí ship] = [tổng]
 
 Khách xem giúp Lành đúng hết chưa ạ? Đúng rồi là Lành gói quà liền nha 🌿`],
-['tl-gui-tang','dat','“Gửi thẳng cho người nhận, đừng để giá được không?”','Đơn này nhận chuyển khoản trước, không thu COD. Gửi kèm thông tin chuyển khoản',
-`Dạ được khách ơi 🎁 Đơn gửi tặng thì khách chuyển khoản trước tiền quà và phí ship, Lành giao thẳng cho người nhận, không thu tiền và không để giá trong giỏ ạ.
-Khách cho Lành xin tên, số điện thoại, địa chỉ người nhận và tên người tặng nha.`],
+['tl-gui-tang','dat','“Gửi thẳng cho người nhận, đừng để giá được không?”','Khách chọn chuyển khoản trước thì gửi kèm thông tin chuyển khoản',
+`Dạ được khách ơi 🎁 Lành giao thẳng cho người nhận, trong giỏ không để giá ạ.
+Khách chuyển khoản trước tiền quà với phí ship thì người nhận không phải trả gì. Khách muốn thu tiền lúc nhận hàng (COD) thì dặn Lành trước nha.
+Khách cho Lành xin tên, số điện thoại, địa chỉ người nhận và tên người tặng ạ.`],
 ['tl-dang-giao','dat','Báo đơn đang giao','',
 `Dạ giỏ quà của khách lên đường rồi ạ 🛵 Nội thành khoảng 4 giờ, đi tỉnh khoảng 3 ngày là tới. Khách để ý điện thoại để shipper gọi giúp Lành nha!`],
-['tl-yeu-cau','dat','“Đổi vị mứt, mua lẻ hũ, thêm thiệp được không?”','Kiểm hàng xong mới trả lời khách được hay không',
-`Dạ khách muốn đổi hoặc thêm món nào, cho mấy giỏ ạ? Lành kiểm hàng xíu rồi báo lại khách liền nha 🌿`],
+['tl-thiep','dat','“Có in thiệp, ghi lời chúc không?”','Báo phí trước khi in, nếu thiệp đó có tính phí',
+`Dạ Lành có hỗ trợ in thiệp gửi kèm quà ạ 💌 Tuỳ yêu cầu mà thiệp miễn phí hoặc có tính thêm phí, Lành báo trước rồi mới in nha.
+Khách gửi Lành lời chúc, tên người tặng và số giỏ cần thiệp ạ.`],
+['tl-yeu-cau','dat','“Mua lẻ từng hũ mứt được không?”','Kiểm hàng xong mới trả lời khách được hay không',
+`Dạ khách muốn lấy vị nào, mấy hũ ạ? Lành kiểm hàng xíu rồi báo lại khách liền nha 🌿`],
 ['tl-doi-don','dat','“Mình muốn đổi ngày, đổi địa chỉ”','',
 `Dạ được ạ, khách gửi Lành tên, số điện thoại đã đặt và thông tin mới nha. Đơn chưa giao thì Lành đổi liền. Đơn đã lên đường thì Lành gọi shipper hỏi rồi báo lại khách ngay ạ.`],
 ['tl-cam-on','dat','Sau khi khách nhận quà','Gửi 1 ngày sau khi giao xong',
