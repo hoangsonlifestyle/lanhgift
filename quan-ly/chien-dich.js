@@ -433,7 +433,7 @@ function nsBang(c,N){
       ${row('dp','Dự phòng',`nên giữ từ ${tr(resOf(N))}`,N.base.dp,r.left,z(r.left-N.base.dp)===0?'<span class="mu">còn nguyên</span>':r.left>N.base.dp?`<b class="pos">thêm ${tr(r.left-N.base.dp)}</b>`:r.left?`<b class="warn">đã lấy ${tr(N.base.dp-r.left)}</b>`:'<b class="neg">đã hết</b>')}
       ${row('qc','Quảng cáo',`đã chi ${tr(q.paid)} · còn chi được ${tr(q.left)}`,q.lim,q.can,q.cut?`<b class="neg">mất ${tr(q.cut)}</b>`:so(q.over,'đủ'))}
       ${row('vc',vcOf(N),`đã chi ${tr(s.paid+o.paid)}${s.don?`, có ${tr(s.don)} phí ship đơn trả từ tài khoản`:''}`,s.lim+o.lim,s.fc+o.fc,so(s.over+o.over,'đủ'))}
-      ${N.short?`<div class="tot"><span>Cần có</span><span>${tr(N.bs)}</span><span>${tr(N.cap+N.short)}</span><span class="neg">thiếu ${tr(N.short)}</span></div>`:`<div class="tot"><span>Vốn</span><span>${tr(N.bs)}</span><span>${tr(N.cap)}</span><span class="pos">đủ</span></div>`}</div>
+      ${N.short?`<div class="tot"><span>Cần có</span><span>${tr(N.bs)}</span><span>${tr(N.cap+N.short)}</span><span class="neg">thiếu ${tr(N.short)}</span></div>`:`<div class="tot"><span>Vốn</span><span>${tr(N.bs)}</span><span>${tr(N.cap)}</span><span class="${q.cut?'warn">đã chia hết':'pos">đủ'}</span></div>`}</div>
     ${left!=null&&live?`<p class="xs">Sổ tài khoản còn <b>${vnd(left)}</b>, ${nsCho(c,N)}.</p>`:''}</section>`;
 }
 // Tiền còn trong tài khoản đang để dành cho việc gì. Chỉ trừ phần đã trả thật nên cộng lại đúng bằng sổ
