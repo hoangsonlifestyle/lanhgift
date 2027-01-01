@@ -19,7 +19,7 @@ function create(T){
     {id:1,code:'trung-thu-minh-hoa',name:'Trung thu (minh hoạ)',status:'settled',start_date:addDays(T,-100),end_date:addDays(T,-64),target_revenue:30000000,budget:{nhap:12000000,baobi:2500000,quangcao:2000000},
      sets:[{code:'hop-trung-thu',name:'Hộp quà Trung thu',price:450000,qty:60,web:false}],note:null,settled_at:at(56,10)},
     {id:2,code:'tet-minh-hoa',name:'Tết 2027 (minh hoạ)',status:'running',start_date:addDays(T,-7),end_date:addDays(T,75),target_revenue:98000000,
-     budget:{nhap:22000000,baobi:4000000,quangcao:5000000,vanchuyen:800000,khac:1000000},sets,note:null,settled_at:null}];
+     budget:{nhap:17900000,baobi:3800000,quangcao:5000000,vanchuyen:800000,khac:3500000},sets,note:null,settled_at:null}];
   const names=['Chị Hoa','Anh Minh','Chị Thảo','Anh Tuấn','Cô Lan','Chú Hùng','Chị Ngọc','Anh Khoa','Chị Mai','Anh Đức','Chị Vy','Anh Phúc','Chị Trang','Anh Long','Chị Hạnh','Anh Bảo'];
   const aH=['Quận 1, TP.HCM','Quận 3, TP.HCM','Quận 7, TP.HCM','Bình Thạnh, TP.HCM','Phú Nhuận, TP.HCM','TP Thủ Đức, TP.HCM','Gò Vấp, TP.HCM','Tân Bình, TP.HCM'];
   const aT=['TP Biên Hoà, Đồng Nai','TP Thủ Dầu Một, Bình Dương','TP Vũng Tàu','TP Cần Thơ','TP Đà Lạt, Lâm Đồng','Hà Nội'];
@@ -90,7 +90,7 @@ function create(T){
   // Màn hình Chiến dịch (minh hoạ): mọi giá vốn, định mức, kế hoạch dưới đây là số bịa để xem thao tác
   expenses.filter(e=>e.cat==='quangcao').forEach((e,i)=>e.ad_channel=i?'google':'facebook');
   const start=addDays(T,-7),end=addDays(T,28),day=n=>addDays(T,n);
-  const plans=[{id:1,campaign_id:2,version:1,status:'official',created_at:at(20,9),note:null,data:{cap:30000000,start,end,provCut:day(21),cityCut:end,
+  const plans=[{id:1,campaign_id:2,version:1,status:'official',created_at:at(20,9),note:null,data:{cap:31000000,moc:{hang:{1:3300000,2:3400000,3:3280000,4:1870000,5:4200000,6:900000,7:900000,8:2123520,9:726480,10:1000000},le:0,cost:{'sum-vay':136900,'doan-vien':170300}},start,end,provCut:day(21),cityCut:end,
     sets:[{code:'sum-vay',target:80,gift:0,base:80,avg:390000,floor:379000,tiers:[['Niêm yết',399000],['Ưu đãi',379000]]},{code:'doan-vien',target:100,gift:10,base:110,avg:670000,floor:649000,tiers:[['Niêm yết',699000],['Ưu đãi',649000]]}],
     ads:5000000,ship:800000,content:500000,early:[start,day(-3)],bulk:5,loyal:['khach-cu','nguoi-quen','ban-be','email'],
     pace:[[start,0],[day(0),72],[day(10),115],[day(20),155],[end,180]],channels:[['Facebook, Instagram',90,['facebook','instagram']],['Khách cũ, người quen',60,['khach-cu','nguoi-quen','ban-be','zalo']],['Email',15,['email']],['Web, Google',15,['web','google','google-ads']]],
@@ -102,7 +102,9 @@ function create(T){
   // Nhóm, đơn vị (20/12/2026, minh hoạ): dây kraft mua theo cuộn, 1 cuộn gói được 32 phần
   const groups=[{id:1,campaign_id:2,name:'Mứt và trà (minh hoạ)',sort:10},{id:2,campaign_id:2,name:'Giỏ, hộp, lì xì (minh hoạ)',sort:20},{id:3,campaign_id:2,name:'Giấy gói, dây (minh hoạ)',sort:30}];
   materials.forEach((m,i)=>Object.assign(m,{unit:m.kind==='mut'?'hũ':'cái',bom_mode:'qty',group_id:i<4||i===5?1:i<8&&i!==5?2:3,opening:m.opening||0}));
-  let sid=0;const stock_moves=[];materials.filter(m=>m.track).forEach(m=>stock_moves.push({id:++sid,campaign_id:2,material_id:m.id,kind:'nhap',qty:m.bom['sum-vay']?110:60,on_date:day(-9),note:'Đợt 1 (minh hoạ)',created_at:at(9,9)}));
+  // Mỗi khoản chi nhập hàng gắn với các món đã mua, như ghi ở Hàng và kho: [chữ trong tên khoản chi, [[món, số lượng, tiền]…]]
+  let sid=0;const stock_moves=[];[['Mứt nho vàng',[[1,170,3300000],[2,170,3300000],[3,170,3200000]]],['Xí muội mix',[[4,100,1700000],[6,110,900000]]],['Giỏ tre',[[5,160,4200000]]],['Hũ thuỷ tinh',[[8,170,1900000]]],['Bao lì xì',[[7,110,900000]]],['Thẻ treo',[[9,170,650000]]]]
+    .forEach(([t,L])=>{const e=expenses.find(x=>x.campaign_id===2&&x.name.startsWith(t));L.forEach(([m,q,a])=>stock_moves.push({id:++sid,campaign_id:2,material_id:m,kind:'nhap',qty:q,amount:a,extra:null,status:'nhan',deposit:null,deposit_expense_id:null,expense_id:e?e.id:null,on_date:e?e.spent_on:day(-9),note:'Đợt 1 (minh hoạ)',created_at:at(9,9)}))});
   stock_moves.unshift({id:++sid,campaign_id:2,material_id:2,kind:'hao',qty:3,on_date:day(-5),note:'Vỡ hũ (minh hoạ)',created_at:at(5,9)});
   materials.push({id:++mid,campaign_id:2,name:'Dây kraft (minh hoạ)',kind:'baobi',price:200000,price_state:'tam',bom:{'sum-vay':1/32,'doan-vien':1/32},track:true,sort:mid*10,active:true,unit:'cuộn',bom_mode:'cover',group_id:3,opening:1});
   let tid=0;const WHO=['Lan (minh hoạ)','Minh (minh hoạ)',null];const tkk=(name,n,area,done,auto)=>({id:++tid,campaign_id:2,name,due:day(n),area,auto:!!auto,status:done===1?'done':done===2?'doing':'todo',pos:null,note:null,assignee:WHO[tid%3],done_at:done===1?at(-n,9):null,created_at:at(20,9)});

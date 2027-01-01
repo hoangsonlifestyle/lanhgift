@@ -11,7 +11,7 @@ const NF=new Intl.NumberFormat('vi-VN');
 const vnd=n=>n==null||!isFinite(n)?'—':(n<0?'−':'')+NF.format(Math.abs(Math.round(n)))+'đ';
 const dv=n=>n>0?'+'+vnd(n):vnd(n);
 const tr=n=>{if(n==null||!isFinite(n))return '—';const a=Math.abs(n);if(a<1e6)return vnd(n);const v=a/1e6;
-  const t=v>=100?String(Math.round(v)):String(Math.round(v*10)/10).replace('.',',');return (n<0?'−':'')+t+' tr'};
+  const t=v>=100?String(Math.round(v)):String(Math.round(v*10)/10).replace('.',',');return (n<0?'−':'')+t+'\u00a0tr'};
 const pct=r=>r==null||!isFinite(r)?'—':Math.round(r*100)+'%';
 const ymd=s=>/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');
 const fd=s=>{const m=ymd(s);return m?m[3]+'/'+m[2]+'/'+m[1]:'—'};
@@ -48,7 +48,8 @@ const SN_URL='https://sonngafamily.com/kinh-doanh-dau-tu?mang=lanh-gift';
 const linked=c=>!!(c&&c.sn_id);
 const shipBy=o=>{const k=o.ship_cost||0;if(k<=0)return 'none';if(o.status==='hoan-hang')return 'tk-kd';const b=o.ship_paid_by||(o.pay_method==='cod'?'tru-cod':'tk-kd');return b==='tru-cod'&&(o.got_amount||0)>=k?'tru-cod':'tk-kd'};
 const thuOf=o=>Math.max(0,(o.got_amount||0)-(shipBy(o)==='tru-cod'?o.ship_cost||0:0));
-const kdOut=c=>sum(D.expenses.filter(e=>e.campaign_id===c.id&&e.paid),e=>e.amount)+sum(D.orders.filter(o=>o.campaign_id===c.id&&DONE(o.status)&&shipBy(o)==='tk-kd'),o=>o.ship_cost);
+const shipKD=c=>sum(D.orders.filter(o=>o.campaign_id===c.id&&DONE(o.status)&&shipBy(o)==='tk-kd'),o=>o.ship_cost);
+const kdOut=c=>sum(D.expenses.filter(e=>e.campaign_id===c.id&&e.paid),e=>e.amount)+shipKD(c);
 const capLeft=c=>linked(c)&&c.sn_capital!=null?c.sn_capital-kdOut(c):null;
 /* 21/12/2026: số dư ngân hàng thật của TK KINH DOANH LÀNH do Sơn Nga Family gửi sang (SePay). Các chiến dịch đang chạy dùng chung tài khoản,
    nên so ngân hàng với sổ cả tài khoản. Chỉ hiện lệch, không tự sửa sổ.
@@ -58,6 +59,8 @@ const LAI=10000;
 const bankTk=()=>(D.bank||[]).find(b=>b.account==='tkkd'&&b.balance!=null)||null;
 const tkCamps=()=>D.campaigns.filter(x=>linked(x)&&x.status!=='settled'&&x.sn_capital!=null);
 const tkBook=()=>sum(tkCamps(),capLeft);
+// Ngân hàng trừ sổ (âm: ngân hàng ít hơn). Chưa có số dư hoặc nhiều chiến dịch dùng chung tài khoản thì bỏ qua
+const bankLech=c=>{const b=bankTk(),L=tkCamps();return b&&L.length===1&&L[0].id===c.id?b.balance-tkBook():null};
 const pendReq=c=>D.capital_requests.find(r=>r.campaign_id===c.id&&r.status==='cho-duyet')||null;
 const MTO=[['hkd','TK HỘ KINH DOANH'],['rieng','Ví riêng Sơn']],SBY=[['tru-cod','Hãng trừ vào COD'],['tk-kd','TK KINH DOANH LÀNH']];
 const RQS={'cho-duyet':'Chờ Sơn Nga duyệt','da-duyet':'Đã duyệt','tu-choi':'Từ chối','huy':'Đã huỷ'};
@@ -217,7 +220,8 @@ function render(){
   if(S.tab==='don'&&$('oq')&&$('view').dataset.vt==='don'&&$('view').dataset.vc==String(S.camp)){rOrderList();return}
   $('view').dataset.vt=S.tab;$('view').dataset.vc=String(S.camp);
   const sn=document.querySelector('.sub'),sx=sn?sn.scrollLeft:null,kb=document.getElementById('bv'),kx=kb?[kb.scrollLeft,...[...kb.querySelectorAll('.bv__list')].map(e=>e.scrollTop)]:null;
-  $('view').innerHTML=fn(c,v);
+  const gi=document.activeElement&&document.activeElement.id==='nst';
+  $('view').innerHTML=fn(c,v);if(gi){const e=$('nst');if(e)e.focus({preventScroll:true})}
   if(kx){const k2=document.getElementById('bv');if(k2){k2.scrollLeft=kx[0];k2.querySelectorAll('.bv__list').forEach((e,i)=>e.scrollTop=kx[i+1]||0)}}
   // Thanh mục con trên điện thoại: giữ chỗ đang cuộn, hoặc đưa mục đang mở vào giữa
   const sv=document.querySelector('.sub');if(sv){const a=sv.querySelector('[aria-current]');sv.scrollLeft=sx!=null&&!CD.moved()?sx:a?a.offsetLeft-sv.offsetLeft-(sv.clientWidth-a.offsetWidth)/2:0}
@@ -258,7 +262,7 @@ function rOverview(c,v){
   ${tkCard(c,v)}
   <div class="g2">
     <div class="col">${planCard(v)}${CD.costMini(c)}${diffCard(v)}</div>
-    <div class="col">${setsCard(v)}${budgetCard(v)}${chanCard(v)}</div>
+    <div class="col">${budgetCard(v)}${setsCard(v)}${chanCard(v)}</div>
   </div>`;
 }
 /* Tiền còn lại / tổng của chiến dịch và số dư ngân hàng TK KINH DOANH LÀNH (Tổng quan, Chi phí). */
@@ -294,7 +298,8 @@ function tkCard(c,v){
       <div class="tk__n"><b class="${left<0?'neg':''}">${vnd(left)}</b><span>/ ${vnd(tot)}</span></div>
       ${bar(tot?left/tot:0,left<Math.max(1000000,tot*.1)?'var(--kim)':'var(--la)')}
       <span class="xs">Đã trả từ tài khoản ${vnd(out)} (${pct(tot?out/tot:null)})${ship>0?` · gồm phí ship ${vnd(ship)}`:''}</span>
-      ${unpaid?`<span class="xs ${after<0?'neg':'warn'}">Chờ trả ${vnd(unpaid)} · ${after<0?'thiếu '+vnd(-after)+', cần xin thêm vốn':'trả hết còn '+vnd(after)}</span>`:''}</div>
+      ${unpaid?`<span class="xs ${after<0?'neg':'warn'}">Chờ trả ${vnd(unpaid)} · ${after<0?'thiếu '+vnd(-after)+', cần xin thêm vốn':'trả hết còn '+vnd(after)}</span>`:''}
+      ${CD.plan(c)?`<span class="xs tk__de">Số này ${CD.nsCho(c)}.</span>`:''}</div>
     <div class="tk__c tk__nh${ok?' is-ok':b&&!nho?' is-lech':''}"><span class="cap">${b?'<i class="live" aria-hidden="true"></i>':''}Số dư ngân hàng</span>
       <div class="tk__n"><b>${b?vnd(b.balance):'—'}</b></div>
       <span class="xs">${b?`Từ Sơn Nga Family (SePay) · giao dịch lúc ${ft(b.at)}`:'Chưa nhận số dư từ Sơn Nga Family'}</span>
@@ -333,8 +338,9 @@ function setsCard(v){
   ${c.target_revenue?`<div class="goal"><div class="row" style="font-size:13.5px"><b>Mục tiêu doanh thu</b><span class="num">${tr(v.revenue)} / ${tr(c.target_revenue)} · ${pct(tp)}</span></div><span class="bar"><i style="width:${Math.min(100,Math.round((tp||0)*100))}%;background:linear-gradient(90deg,var(--kim),var(--do))"></i></span></div>`:`<p class="xs">Chưa đặt mục tiêu doanh thu.</p>`}
   </section>`;
 }
+// Có kế hoạch chính thức thì dùng chung số với Chiến dịch → Ngân sách (01/01/2027); chưa có thì hiện theo loại chi như trước
 function budgetCard(v){
-  return `<section class="cd"><div class="hd"><h3>Ngân sách chi</h3><span class="xs">${tr(v.cost)}${v.budget?' / '+tr(v.budget):''}</span></div>
+  return CD.nsDai(v.c,'',1)||`<section class="cd"><div class="hd"><h3>Ngân sách chi</h3><span class="xs">${tr(v.cost)}${v.budget?' / '+tr(v.budget):''}</span></div>
   ${v.cats.length?v.cats.map(x=>`<div style="display:flex;flex-direction:column;gap:5px"><div class="row" style="font-size:13.5px"><span>${x.l}</span><span class="num">${tr(x.used)}${x.plan?' / '+tr(x.plan):''}</span></div><span class="bar"><i style="width:${x.plan?Math.min(100,Math.round(x.used/x.plan*100)):x.used?100:0}%;background:${x.plan&&x.used>x.plan?'var(--do)':'var(--kim)'}"></i></span></div>`).join(''):'<p class="xs">Chưa có khoản chi.</p>'}
   ${v.unpaid?`<p class="xs warn">Còn nợ nhà cung cấp ${vnd(v.unpaid)}.</p>`:''}
   <p class="xs">Phí ship từng đơn nằm ở đối soát đơn, không ghi ở đây.</p></section>`;
@@ -411,7 +417,7 @@ function rExpenses(c,v){
   const live=c.status!=='settled';
   return `<section class="cd"><div class="hd"><div><h3>Chi phí ${esc(c.name)}</h3><p class="s">${tr(v.cost)}${v.budget?' / ngân sách '+tr(v.budget)+' · '+pct(v.cost/v.budget):''}${v.unpaid?' · còn nợ '+tr(v.unpaid):''}</p></div>
     ${live?`<button type="button" class="b b--do" data-act="new-exp">${P(I.plus,16)}Ghi chi</button>`:''}</div>
-    ${v.cats.length?`<div class="k4">${v.cats.map(x=>`<div class="tl"><span class="cap">${x.l}</span><b>${tr(x.used)}</b><span class="bar"><i style="width:${x.plan?Math.min(100,Math.round(x.used/x.plan*100)):x.used?100:0}%;background:${x.plan&&x.used>x.plan?'var(--do)':'var(--kim)'}"></i></span><span class="xs">${x.plan?'ngân sách '+tr(x.plan):'chưa đặt ngân sách'}</span></div>`).join('')}</div>`:''}
+    ${CD.nsChi(c)||(v.cats.length?`<div class="k4">${v.cats.map(x=>`<div class="tl"><span class="cap">${x.l}</span><b>${tr(x.used)}</b><span class="bar"><i style="width:${x.plan?Math.min(100,Math.round(x.used/x.plan*100)):x.used?100:0}%;background:${x.plan&&x.used>x.plan?'var(--do)':'var(--kim)'}"></i></span><span class="xs">${x.plan?'ngân sách '+tr(x.plan):'chưa đặt ngân sách'}</span></div>`).join('')}</div>`:'')}
   </section>
   ${tkCard(c,v)}
   <section class="cd"><div class="hd"><h3>Sổ chi</h3><span class="xs">${v.ex.length} dòng · mới nhất trước</span></div>
@@ -748,6 +754,7 @@ function expSheet(id){
       <div class="fl"><span>Thanh toán</span>${seg('paid',e.paid?'1':'0',[['1','Đã trả'],['0','Chưa trả']])}</div>
       <div data-capwarn style="display:contents"></div>
       <label class="fl"><span>Ghi chú</span><input class="in" name="note" value="${esc(e.note||'')}" autocomplete="off"></label>
+      ${!locked&&CD.plan(c)&&!mvs.length?'<div class="box box--be"><span class="cap">Sau khi lưu</span><span class="xs" data-nsl></span></div>':''}
       <p class="xs">Phí ship từng đơn ghi ở đối soát đơn, không ghi ở đây để khỏi tính hai lần.</p>`,
     foot:locked?'':`<p class="err" role="alert"></p><button type="button" class="b b--do b--w" data-askcap hidden>Xin thêm vốn</button><button type="button" class="b b--do b--w" data-save>Lưu khoản chi</button>${id?'<button type="button" class="b b--o b--w" data-del>Xoá khoản chi</button>':''}`,
     bind(el){
@@ -763,8 +770,13 @@ function expSheet(id){
             <div class="box box--be"><span class="cap">Sau khi lưu</span><span class="xs">Khoản nằm ở mục Chi chưa trả, chưa sang Sơn Nga. Vốn về thì mở lại khoản này và chọn Đã trả.</span></div>`;
           ask.hidden=false;ask.textContent='Xin thêm '+tr(need)+' vốn';sv.textContent='Lưu, chưa trả';sv.className='b b--o b--w'}
         else{pb.disabled=false;w.innerHTML='';ask.hidden=true;sv.textContent='Lưu khoản chi';sv.className='b b--do b--w'}};
-      el.querySelector('[name=amount]').addEventListener('input',chk);chk();
-      el.querySelector('[data-chips]').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(!b)return;b.parentNode.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));el.querySelector('[data-adch]').hidden=b.dataset.v!=='quangcao'});
+      // Ngân sách: khoản này lấy từ hạng mục nào, dự phòng, quảng cáo và lãi còn bao nhiêu
+      const KEY={nhap:'g',baobi:'g',quangcao:'q',vanchuyen:'v',khac:'k'},nsl=()=>{const h=el.querySelector('[data-nsl]');if(!h)return;const amt=money(el.querySelector('[name=amount]').value),on=el.querySelector('[data-chips] [aria-pressed="true"]'),k=KEY[on?on.dataset.v:'khac'],a={};
+        if(!(amt>0)){h.textContent='Nhập số tiền để xem ngân sách và lãi đổi ra sao.';return}
+        if(e0)a[KEY[e0.cat]]=-e0.amount;a[k]=(a[k]||0)+amt;
+        h.innerHTML=(k==='g'&&!e0?'Mua món có trong Hàng và kho thì ghi ở đó để không tính hai lần. ':'')+CD.nsSau(c,a)};
+      el.querySelector('[name=amount]').addEventListener('input',()=>{chk();nsl()});chk();
+      el.querySelector('[data-chips]').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(!b)return;b.parentNode.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));el.querySelector('[data-adch]').hidden=b.dataset.v!=='quangcao';nsl()});nsl();
       el.addEventListener('click',async ev=>{
         const s=ev.target.closest('[data-save],[data-askcap]'),d=ev.target.closest('[data-del]');
         if(s){const q=n=>el.querySelector(`[name=${n}]`),amt=money(q('amount').value),ask=s.hasAttribute('data-askcap');
@@ -904,7 +916,7 @@ async function demoApi(method,body){
   return window.LANH_DEMO.handle(DB,method,body);
 }
 
-const CD=window.LanhCD({data:()=>D,camp,setTab,hash:setHash,capSheet:(...a)=>capSheet(...a),S,esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,dcls,ft,DEMO,peak,SHIP,touch:()=>{mut++}});
+const CD=window.LanhCD({data:()=>D,camp,setTab,hash:setHash,capSheet:(...a)=>capSheet(...a),S,esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,shipKD,bankLech,render,dcls,ft,DEMO,peak,SHIP,touch:()=>{mut++}});
 // Vừa nối Google Calendar xong (hoặc bị huỷ, lỗi), Google trả về qua ?noi=
 {const k=new URLSearchParams(location.search).get('noi');if(k){CD.noi(k);history.replaceState(null,'',location.pathname+location.hash)}}
 const h=location.hash.replace('#','');if(TABS.some(([k])=>k===h.split('/')[0])){S.tab=h.split('/')[0];const q=h.split('/')[1];if(q&&CD.SUBS.some(([k])=>k===q))S.sub=q}

@@ -1,10 +1,10 @@
 /* Lành Quản lý · tab Chiến dịch (07/12/2026, bản vẽ Sơn duyệt): Theo dõi, Kế hoạch, Giá cost, Hàng và kho, Lịch việc.
    Sơn chỉ ghi đơn, ghi chi, nhận hàng; mọi số ở đây tự tính. Repo công khai: không ghi giá vốn hay kế hoạch thật vào mã nguồn. */
 window.LanhCD=K=>{'use strict';
-const {esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,render,S,dcls,ft,DEMO}=K;
+const {esc,vnd,tr,pct,sum,P,I,fd,today,dayKey,mfmt,money,toast,save,busy,openSheet,closeSheet,seg,segVal,bindSeg,bindMoney,moneyIn,fieldErr,errText,itemsOf,capLeft,linked,shipKD,bankLech,render,S,dcls,ft,DEMO}=K;
 const D=()=>K.data(),ERR={money:'Số tiền chưa đúng, VD 200000 hoặc 200k.'};
 // 30/12/2026: Content (câu trả lời khách, bài đăng) nằm ở content.js; file đó không tải được thì ẩn mục này, các mục khác chạy như cũ
-const SUBS=[['theo-doi','Theo dõi'],['ke-hoach','Kế hoạch'],['gia-cost','Giá cost'],['kho','Hàng và kho'],['viec','Lịch việc'],['lich','Calendar'],...(window.LanhCT?[['content','Content']]:[]),['cai-dat','Vốn, cài đặt']];
+const SUBS=[['theo-doi','Theo dõi'],['ke-hoach','Kế hoạch'],['ngan-sach','Ngân sách'],['gia-cost','Giá cost'],['kho','Hàng và kho'],['viec','Lịch việc'],['lich','Calendar'],...(window.LanhCT?[['content','Content']]:[]),['cai-dat','Vốn, cài đặt']];
 const CHOT=['da-xac-nhan','dang-giao','da-giao','da-nhan-tien'];
 const KIND=[['mut','Hũ mứt'],['hang','Hàng khác'],['baobi','Bao bì']],KN=Object.fromEntries(KIND);
 const KC={mut:'var(--do)',hang:'var(--kim)',baobi:'var(--la)',ban:'#7A6656'};
@@ -20,6 +20,9 @@ const short=n=>n.replace(/^Set /,'');
 /* ---------------- dữ liệu và công thức ---------------- */
 const planRow=c=>D().plans.find(p=>p.campaign_id===c.id&&p.status==='official')||null;
 const plan=c=>{const r=planRow(c);return r?r.data:null};
+// Một loại set đã chốt đơn nhiều hơn số kế hoạch thì số hàng cần mua, giá cost tính theo số đã bán (01/01/2027)
+function theoBan(c,p){if(!p)return p;const u=stats(c).set,hon=s=>!!u[s.code]&&u[s.code].u>(s.target||0);return p.sets.some(hon)?{...p,sets:p.sets.map(s=>hon(s)?{...s,target:u[s.code].u}:s)}:p}
+const planMua=c=>theoBan(c,plan(c));
 const mats=c=>D().materials.filter(m=>m.campaign_id===c.id&&m.active!==false).sort((a,b)=>a.sort-b.sort||a.id-b.id);
 // Hàng có sẵn (20/12/2026): hàng còn từ trước mùa, đã trả tiền. Bớt số phải mua, tính giá 0.
 const opn=m=>Math.max(0,+m.opening||0);
@@ -75,28 +78,47 @@ function mvStat(m){const A=D().stock_moves;
 function goodsOf(m,p,hu){const s=mvStat(m),cp=curPrice(m),rest=Math.max(0,qtyOf(m,p)-opn(m)-s.nhap-s.dat+s.hao);return s.amt+s.noamt*cp+s.datv+s.datno*cp+rest*basePrice(m,hu)}
 // Đơn giá bình quân dùng cho giá cost: tiền hàng cả mùa chia đều cho số dùng cả mùa
 function effPrice(m,p,hu){const q=qtyOf(m,p);return q>0?goodsOf(m,p,hu)/q:basePrice(m,hu)}
+// Tiền hàng cả mùa của một món theo phương án p, tách ba phần: đã chi, còn phải trả cho hàng đã đặt, còn phải mua (mua theo đơn vị tròn).
+// Hàng và kho, Kế hoạch, Ngân sách cùng dùng phép tính này nên tiền hàng ở các màn luôn bằng nhau (01/01/2027)
+function tienMon(m,p,hu){const s=mvStat(m),cp=curPrice(m),ex=Math.max(0,needOf(m,p)-opn(m)-s.nhap-s.dat+s.hao),lack=up(ex,stepOf(m));
+  const t={ex,lack,paid:s.amt+s.noamt*cp+s.dep,due:Math.max(0,s.datv+s.datno*cp-s.dep),buy:lack*basePrice(m,hu)};t.fc=t.paid+t.due+t.buy;return t}
+// Tiền hàng cả mùa của món đổi bao nhiêu nếu thêm (hoặc bớt) phần x, chưa lưu. Dùng cho hộp Sau khi lưu
+function monDoi(m,p,x){const s=mvStat(m),n=k=>s[k]+(x[k]||0),cp=x.cp!=null?x.cp:curPrice(m),ex=Math.max(0,needOf(m,p)-opn(m)-n('nhap')-n('dat')+s.hao);
+  return n('amt')+n('noamt')*cp+n('dep')+Math.max(0,n('datv')+n('datno')*cp-n('dep'))+up(ex,stepOf(m))*cp-tienMon(m,p).fc}
+// Chi Nhập hàng, Bao bì ghi thẳng ở Chi phí mà chưa gắn món nào: vẫn là tiền hàng thật, cộng riêng
+function chiLe(c){const A=new Set(mats(c).map(m=>m.id)),ids=new Set();
+  D().stock_moves.forEach(m=>{if(m.campaign_id===c.id&&m.kind==='nhap'&&A.has(m.material_id)){if(m.expense_id)ids.add(m.expense_id);if(m.deposit_expense_id)ids.add(m.deposit_expense_id)}});
+  return D().expenses.filter(e=>e.campaign_id===c.id&&(e.cat==='nhap'||e.cat==='baobi')&&!ids.has(e.id))}
 // Giá vốn hàng của một phần quà = cộng (định mức × đơn giá) từng món. p: phương án để tính, mặc định kế hoạch chính thức
 function unit(c,code,hu,p){
-  if(p===undefined)p=plan(c);
+  if(p===undefined)p=planMua(c);
   const L=mats(c).filter(m=>+(m.bom||{})[code]>0).map(m=>{const base=basePrice(m,hu),price=effPrice(m,p,hu);return {m,q:+m.bom[code],base,price,a:price*m.bom[code]}});
   const by=k=>sum(L.filter(x=>x.m.kind===k),x=>x.a);
   return {L,total:sum(L,x=>x.a),mut:by('mut'),hang:by('hang'),baobi:by('baobi'),tam:L.filter(x=>tamOf(x.m)).length};
 }
 // Lời lỗ của một phương án. base = số set đã mua đủ giỏ và bao bì ở đợt 1 (mua một lần).
 function calc(c,p,hu){
-  const R={sold:0,made:0,rev:0,goods:0,baobi:0,units:0,jar:0};
+  p=theoBan(c,p);
+  const R={sold:0,made:0,rev:0,goods:0,units:0};
   p.sets.forEach(s=>{const u=unit(c,s.code,hu,p),mk=(s.target||0)+(s.gift||0),bs=Math.max(mk,s.base||0);
-    R.sold+=s.target||0;R.made+=mk;R.rev+=(s.target||0)*(s.avg||0);R.jar+=mk*u.mut;R.goods+=mk*u.mut+bs*(u.hang+u.baobi);R.baobi+=bs*u.baobi;R.units+=(s.target||0)*u.total});
+    R.sold+=s.target||0;R.made+=mk;R.rev+=(s.target||0)*(s.avg||0);R.goods+=mk*u.mut+bs*(u.hang+u.baobi);R.units+=(s.target||0)*u.total});
   // Tiền không phải bỏ ra nhờ hàng có sẵn
   R.saved=sum(mats(c),m=>Math.min(opn(m),qtyOf(m,p))*basePrice(m,hu));
-  R.ads=p.ads||0;R.oth=(p.ship||0)+(p.content||0);R.tot=R.goods+R.ads+R.oth;R.profit=R.rev-R.tot;R.left=(p.cap||0)-R.tot;
+  // Tổng chi lấy tiền hàng như Hàng và kho: gồm cả món chưa gắn phần quà và khoản chi nhập hàng chưa gắn món
+  const le=sum(chiLe(c),e=>e.amount),M=mats(c).map(m=>({m,t:tienMon(m,p,hu)}));
+  R.hang=sum(M,x=>x.t.fc)+le;R.le=le+sum(M,x=>qtyOf(x.m,p)>0?0:x.t.fc);
+  // Quảng cáo, vận chuyển, khoản khác: không tính thấp hơn số đã chi thật. Phí ship đơn trả từ tài khoản chỉ dùng vốn, khách đã trả lại nên không vào lãi
+  const sp=spent(c);R.ads=Math.max(p.ads||0,sp.ads);R.ship=Math.max(p.ship||0,sp.ship);R.nd=Math.max(p.content||0,sp.khac);R.shipV=Math.max(R.ship,sp.ship+shipKD(c));
+  R.oth=R.ship+R.nd;R.tot=R.hang+R.ads+R.oth;R.profit=R.rev-R.tot;R.left=(p.cap||0)-R.tot-(R.shipV-R.ship);
   const per=R.sold?R.rev/R.sold:0;R.be=per?Math.ceil(R.tot/per):0;R.becap=per?Math.ceil((p.cap||0)/per):0;R.per=per;
   // Chi phí bán chia đều cho mỗi set bán ra
-  R.oAds=R.sold?R.ads/R.sold:0;R.oOth=R.sold?R.oth/R.sold:0;R.oGift=R.sold?Math.max(0,R.goods-R.units)/R.sold:0;R.over=R.oAds+R.oOth+R.oGift;
+  R.oAds=R.sold?R.ads/R.sold:0;R.oOth=R.sold?R.oth/R.sold:0;R.oGift=R.sold?Math.max(0,R.goods+R.le-R.units)/R.sold:0;R.over=R.oAds+R.oOth+R.oGift;
   return R;
 }
-// Giá cost đầy đủ của một phần quà
-function cost(c,code){const p=plan(c),u=unit(c,code),R=p?calc(c,p):null;return {u,R,over:R?R.over:0,full:u.total+(R?R.over:0)}}
+// Giá cost đầy đủ của một phần quà. Chi phí bán (quảng cáo, vận chuyển, set biếu và hàng dư) lấy theo Ngân sách, chia đều cho số set bán cả mùa
+function cost(c,code,N){const u=unit(c,code);N=N||ngan(c);if(!N||!N.sold)return {u,R:null,over:0,full:u.total};
+  const n=N.sold,oth=N.ship+N.o.fc-N.lech,R={sold:n,ads:N.q.can,oth,oAds:N.q.can/n,oOth:oth/n,oGift:(N.g.fc-sum(N.S,x=>(x.u+x.rem)*unit(c,x.code).total))/n};R.over=R.oAds+R.oOth+R.oGift;
+  return {u,R,over:R.over,full:u.total+R.over}}
 const chot=c=>D().orders.filter(o=>o.campaign_id===c.id&&CHOT.includes(o.status));
 function stats(c){
   const L=chot(c),set={},ch={};let units=0,rev=0;
@@ -106,26 +128,53 @@ function stats(c){
 }
 function pace(p,d){const A=p.pace||[];if(!A.length||d<A[0][0])return 0;for(let i=1;i<A.length;i++)if(d<=A[i][0]){const a=A[i-1],b=A[i];return a[1]+(b[1]-a[1])*days(a[0],d)/Math.max(1,days(a[0],b[0]))}return A[A.length-1][1]}
 function spent(c){const L=D().expenses.filter(e=>e.campaign_id===c.id),by=k=>sum(L.filter(e=>e.cat===k),e=>e.amount);
-  return {all:sum(L,e=>e.amount),goods:by('nhap')+by('baobi'),ads:by('quangcao'),oth:by('vanchuyen')+by('khac'),adCh:k=>sum(L.filter(e=>e.cat==='quangcao'&&e.ad_channel===k),e=>e.amount)}}
+  return {all:sum(L,e=>e.amount),goods:by('nhap')+by('baobi'),ads:by('quangcao'),ship:by('vanchuyen'),khac:by('khac'),oth:by('vanchuyen')+by('khac'),adCh:k=>sum(L.filter(e=>e.cat==='quangcao'&&e.ad_channel===k),e=>e.amount)}}
+/* Ngân sách (01/01/2027): nối Kế hoạch với chi thật, một phép tính cho mọi màn.
+   Hạn mức = số đã chốt ở Kế hoạch (campaigns.budget), đứng yên tới khi chốt bản mới. Tiền hàng cả mùa = đã chi + còn phải trả + còn phải mua.
+   Hàng vượt hạn mức thì lấn Dự phòng trước, hết Dự phòng thì lấn Quảng cáo (Sơn chốt 01/01/2027), hết cả hai mới là thiếu vốn.
+   Vận chuyển và khoản khác là tiền phải trả nên giữ đủ. Lãi tính khi bán đủ số set kế hoạch: set đã bán lấy giá thật, set còn lại lấy giá thu bình quân.
+   a: thử thêm tiền trước khi lưu. g tiền hàng cả mùa; q, v, k khoản đã chi cho quảng cáo, vận chuyển, khác */
+function ngan(c,a){
+  const p=plan(c);if(!p)return null;a=a||{};
+  // Kế hoạch có mà ngân sách trống (bị xoá tay) thì lấy tạm số đang có làm hạn mức
+  const B=sum(Object.values(c.budget||{}),x=>x)?c.budget:(R=>({nhap:R.hang,quangcao:p.ads||0,vanchuyen:p.ship||0,khac:(p.content||0)+Math.max(0,R.left)}))(calc(c,p));
+  const b=k=>+B[k]||0,st=stats(c),sp=spent(c),ended=today()>p.end||c.status==='settled',bs=sum(Object.values(B),x=>x),cap=linked(c)&&c.sn_capital!=null?+c.sn_capital:bs||+p.cap||0;
+  const z=v=>Math.abs(v)<2?0:Math.round(v),p1=theoBan(c,p),items=mats(c).map(m=>({m,...tienMon(m,p1)})),le=chiLe(c);
+  const g={lim:b('nhap')+b('baobi'),paid:sum(items,x=>x.paid)+sum(le,e=>e.amount),rest:sum(items,x=>x.due+x.buy),items,le};
+  g.fc=g.paid+g.rest+(a.g||0);g.over=z(g.fc-g.lim);if(!g.over)g.fc=g.lim;
+  // Phí ship đơn trả từ TK KINH DOANH LÀNH cũng dùng vốn này; khách đã trả lại trong tiền đơn nên không tính vào chi phí khi tính lãi
+  const s={lim:b('vanchuyen'),cp:sp.ship+(a.v||0),don:shipKD(c)};s.paid=s.cp+s.don;s.fc=ended?s.paid:Math.max(s.lim,s.paid);s.over=z(s.fc-s.lim);
+  const o={lim:+p.content||0,paid:sp.khac+(a.k||0)};o.fc=ended?o.paid:Math.max(o.lim,o.paid);o.over=z(o.fc-o.lim);
+  const q={lim:b('quangcao'),paid:sp.ads+(a.q||0)};q.want=ended?q.paid:Math.max(q.lim,q.paid);q.over=Math.max(0,z(q.paid-q.lim));
+  const room=cap-g.fc-s.fc-o.fc;q.can=Math.max(q.paid,Math.min(q.want,room));q.cut=z(q.want-q.can);q.left=Math.max(0,q.can-q.paid);
+  const r={lim:Math.max(0,cap-g.lim-s.lim-o.lim-q.lim),left:Math.max(0,z(room-q.can))},short=Math.max(0,z(q.can-room));
+  const S=p.sets.map(x=>{const y=st.set[x.code]||{u:0,rev:0},tg=x.target||0;return {code:x.code,tg,avg:x.avg||0,u:y.u,rev:y.rev,rem:ended?0:Math.max(0,tg-y.u)}});
+  const rem=sum(S,x=>x.rem),sold=st.units+rem,rev=st.rev+sum(S,x=>x.rem*x.avg),ship=ended?s.cp:Math.max(s.lim,s.cp);
+  // Đơn đã đối soát: tiền thật nhận về chênh với tiền quà (ship, khách bớt tiền, hoàn hàng)
+  const lech=sum(D().orders.filter(x=>x.campaign_id===c.id),x=>x.status==='da-nhan-tien'?(x.got_amount||0)-(x.ship_cost||0)-x.total:x.status==='hoan-hang'?(x.got_amount||0)-(x.ship_cost||0):0);
+  const tot=g.fc+q.can+ship+o.fc,rev0=sum(S,x=>x.tg*x.avg),tot0=g.lim+q.lim+s.lim+o.lim;
+  return {p,p1,hon:sum(S,x=>Math.max(0,x.u-x.tg)),st,sp,ended,cap,bs,g,s,o,q,r,short,S,rem,sold,rev,ship,lech,tot,profit:rev-tot+lech,be:sold&&rev>0?Math.ceil((tot-lech)/(rev/sold)):0,base:{sold:sum(S,x=>x.tg),rev:rev0,tot:tot0,profit:rev0-tot0,dp:Math.max(0,bs-tot0)}};
+}
 function track(c){
   const p=plan(c);if(!p)return null;
-  const st=stats(c),R=calc(c,p),sp=spent(c),t=today(),pc=pace(p,t),T=R.sold,left=Math.max(0,T-pc);
-  const started=t>=p.start,ended=t>p.end;
+  const N=ngan(c),st=N.st,sp=N.sp,t=today(),pc=pace(p,t),T=N.base.sold,left=Math.max(0,T-pc),cap=capLeft(c);
+  const started=t>=p.start,ended=N.ended;
   const fc=ended?st.units:started&&pc>=5?Math.round(st.units+left*(st.units/pc)):T;
-  const more=Math.max(0,fc-st.units),frev=st.rev+more*R.per;
-  const restCost=Math.max(0,R.goods-sp.goods)+(ended?0:Math.max(0,R.ads-sp.ads)+Math.max(0,R.oth-sp.oth));
-  return {p,st,R,sp,t,pc:Math.round(pc),T,started,ended,fc,frev,fprofit:frev-sp.all-restCost,restCost,diff:st.units-Math.round(pc),cap:capLeft(c)};
+  // Bán chậm hơn nhịp thì bớt doanh thu của set chưa bán. Bán nhanh hơn không cộng thêm, vì hàng chỉ mua đủ số set kế hoạch
+  const k=N.rem?Math.min(1,Math.max(0,fc-st.units)/N.rem):0,frev=st.rev+(N.rev-st.rev)*k;
+  const fall=N.g.fc+N.q.can+N.s.fc+N.o.fc,restCost=cap!=null?Math.max(0,cap-N.r.left+N.short):Math.max(0,fall-N.g.paid-N.q.paid-N.s.paid-N.o.paid);
+  return {p,N,st,sp,t,pc:Math.round(pc),T,started,ended,fc,cham:k<1&&N.rem>0,frev,fprofit:frev-N.tot+N.lech,restCost,diff:st.units-Math.round(pc),cap};
 }
 /* Kho: đơn từ Đã xác nhận trở đi giữ hàng; Huỷ, Hoàn hàng thì hàng về lại kho.
    Mỗi món: co có sẵn từ trước; inn đã mua về; buy cần mua cả mùa; lack còn phải mua; spent tiền đã mua; rest tiền còn phải chi */
 function stock(c){
-  const p=plan(c),st=stats(c);
+  const p=planMua(c),st=stats(c);
   const rows=mats(c).map(m=>{const s=mvStat(m),co=opn(m),need=needOf(m,p),sp=stepOf(m),cp=curPrice(m);
-    const used=m.track?sum(Object.keys(m.bom||{}),k=>(st.set[k]?st.set[k].u:0)*m.bom[k])+s.bieu:0,ex=Math.max(0,need-co-s.nhap-s.dat+s.hao),lack=up(ex,sp);
+    const used=m.track?sum(Object.keys(m.bom||{}),k=>(st.set[k]?st.set[k].u:0)*m.bom[k])+s.bieu:0;
     // Đơn đặt cọc: cọc là tiền đã chi; phần còn lại (tổng tiền hàng − cọc) là tiền còn phải trả khi nhận
-    const due=Math.max(0,s.datv+s.datno*cp-s.dep),buyv=lack*cp;
+    const {ex,lack,paid,due,buy:buyv}=tienMon(m,p);
     const pt=p?sum(p.sets.filter(x=>+(m.bom||{})[x.code]>0),x=>(x.target||0)+(x.gift||0)):0;
-    return {m,co,ex,pt,cp,inn:s.nhap,hao:s.hao,used,left:co+s.nhap-s.hao-used,need,buy:up(Math.max(0,need-co),sp),lack,spent:s.amt+s.noamt*cp+s.dep,rv:s.amt+s.noamt*cp,due,buyv,rest:buyv+due,noexp:s.noexp,dat:s.dat}});
+    return {m,co,ex,pt,cp,inn:s.nhap,hao:s.hao,used,left:co+s.nhap-s.hao-used,need,buy:up(Math.max(0,need-co),sp),lack,spent:paid,rv:s.amt+s.noamt*cp,due,buyv,rest:buyv+due,noexp:s.noexp,dat:s.dat}});
   const T=rows.filter(r=>r.m.track),codes=(p?p.sets.map(s=>s.code):(c.sets||[]).map(s=>s.code)),max={};
   codes.forEach(k=>{const A=T.filter(r=>+(r.m.bom||{})[k]>0).map(r=>Math.floor(Math.max(0,r.left)/r.m.bom[k]+1e-6));max[k]=A.length?Math.min(...A):0});
   const common=T.filter(r=>codes.every(k=>+(r.m.bom||{})[k]>0)).map(r=>({r,n:Math.min(...codes.map(k=>Math.floor(Math.max(0,r.left)/r.m.bom[k]+1e-6)))})).sort((a,b)=>a.n-b.n);
@@ -153,6 +202,7 @@ const subNav=()=>`<nav class="sub" aria-label="Mục trong chiến dịch">${SUB
 /* ---------------- Theo dõi ---------------- */
 function alerts(c,x){
   const A=[],p=x.p,lim=p.lim||{},sk=stock(c),tam=mats(c).filter(tamOf),mut=tam.filter(m=>m.kind==='mut');
+  const nl=nsLoi(x.N);if(nl[0]==='do'||nl[0]==='kim'&&duoiDp(x.N))A.push({k:nl[0],i:I.alert,t:nl[1].replace(/\.$/,''),s:nl[2],go:['Xem ngân sách',cd('sub','ngan-sach')]});
   const late=D().tasks.filter(t=>t.campaign_id===c.id&&!t.done_at&&t.due&&t.due<x.t);
   if(late.length)A.push({k:'do',i:I.alert,t:`${late.length} việc quá hạn`,s:esc(late[0].name)+(late.length>1?' và việc khác':''),go:['Xem việc',cd('sub','viec')]});
   if(x.started&&!x.ended&&x.diff<-(lim.behind||10))A.push({k:'do',i:I.alert,t:`Chậm ${-x.diff} set so với nhịp`,s:`Phải có ${x.pc} set hôm nay, đang có ${x.st.units}.`});
@@ -194,26 +244,26 @@ function chart(c,x){
 const needPlan=c=>`<section class="cd"><h3>Chưa có kế hoạch chính thức</h3><p class="s">Chốt kế hoạch để dashboard tự theo dõi nhịp bán, giá cost và kho cho ${esc(c.name)}.</p><div class="acts"><button type="button" class="b b--do" ${cd('sub','ke-hoach')}>Mở Kế hoạch</button></div></section>`;
 function rTrack(c){
   const x=track(c);if(!x)return needPlan(c);
-  const {p,st,R,sp}=x,tasks=D().tasks.filter(t=>t.campaign_id===c.id),dt=tasks.filter(t=>t.done_at).length;
+  const {p,N,st,sp}=x,b=N.base,tasks=D().tasks.filter(t=>t.campaign_id===c.id),dt=tasks.filter(t=>t.done_at).length;
   const head=!x.started?`Còn ${days(x.t,p.start)} ngày tới ngày mở bán`:x.ended?`Hết mùa bán: ${st.units} trên ${x.T} set`
     :(x.diff>0?`Nhanh hơn nhịp ${x.diff} set.`:x.diff<0?`Chậm ${-x.diff} set so với nhịp.`:'Đúng nhịp.')+(x.pc>=5?` Giữ đà này, cuối mùa bán khoảng ${x.fc} set.`:'');
   const sub=!x.started?`Mở bán ${fd(p.start)} · ${dt}/${tasks.length} việc đã xong`:x.ended?`Bán từ ${dm(p.start)} đến ${dm(p.end)}`
     :`Bán từ ${dm(p.start)} đến ${dm(p.end)} · còn ${days(x.t,p.end)} ngày bán${p.provCut&&x.t<=p.provCut?` · còn ${days(x.t,p.provCut)} ngày nhận đơn đi tỉnh`:''}`;
   const tk=x.T?x.pc/x.T*100:0,live=c.status!=='settled';
   const pr=(l,a,b,f)=>`<div><span>${l}</span><span>${tr(a)}</span><span>${tr(b)}</span><span>${tr(f)}</span></div>`;
-  const fAds=Math.max(sp.ads,x.ended?0:R.ads),fOth=Math.max(sp.oth,x.ended?0:R.oth),fG=Math.max(sp.goods,R.goods);
+  const oth=N.s.cp+N.o.paid-N.lech;
   const chan=(p.channels||[]).map(([n,t,src])=>{const u=sum(src,k=>st.ch[k]?st.ch[k].u:0),rv=sum(src,k=>st.ch[k]?st.ch[k].rev:0),od=sum(src,k=>st.ch[k]?st.ch[k].n:0),g=Math.round(t*(x.T?x.pc/x.T:0)),d=u-g;
     return {n,t,u,rv,od,d,src}});
-  const known=new Set((p.channels||[]).flatMap(a=>a[2])),oth=Object.keys(st.ch).filter(k=>!known.has(k)),ou=sum(oth,k=>st.ch[k].u);
+  const known=new Set((p.channels||[]).flatMap(a=>a[2])),ou=sum(Object.keys(st.ch).filter(k=>!known.has(k)),k=>st.ch[k].u);
   return `<section class="cd hero"><span class="hero__ic">${P(IC.flag,28)}</span><div class="hero__t"><h2 style="font-size:22px">${head}</h2><p class="s">${sub}</p></div>
     <div class="hero__b">${live?`<button type="button" class="b b--do" data-act="new-order">${P(I.plus,16)}Ghi đơn</button><button type="button" class="b b--o" data-act="new-exp">Ghi chi</button>`:''}</div></section>
   <div class="k4">${tile('Set đã chốt',st.units+of(x.T),x.started?`nhịp hôm nay ${x.pc}`:'chưa mở bán',x.started&&x.diff<0?'kim':'',tbar(x.T?st.units/x.T*100:0,x.diff<0?'var(--kim)':'var(--do)',tk))}
-    ${tile('Doanh thu',tr(st.rev)+of(tr(R.rev)),st.n?`${st.n} đơn · ${(st.units/st.n).toFixed(1).replace('.',',')} set mỗi đơn`:'đơn từ Đã xác nhận trở đi','',tbar(R.rev?st.rev/R.rev*100:0,'var(--do)'))}
-    ${x.cap!=null?tile('Vốn còn',tr(x.cap)+of(tr(c.sn_capital||p.cap)),`còn phải chi ${tr(x.restCost)}`,x.sp.all>0&&x.cap<((p.lim||{}).reserve||2e6)?'kim':'',tbar((c.sn_capital||p.cap)?x.cap/(c.sn_capital||p.cap)*100:0,'var(--la)')):tile('Đã chi',tr(sp.all)+of(tr(R.tot)),'theo sổ chi','',tbar(R.tot?sp.all/R.tot*100:0,'var(--la)'))}
-    ${tile(x.ended?'Lãi':'Lãi dự kiến cuối mùa',tr(x.fprofit)+of(tr(R.profit)),Math.abs(x.fprofit-R.profit)<50000?'đúng kế hoạch':x.fprofit<R.profit?'thấp hơn kế hoạch '+tr(R.profit-x.fprofit):'cao hơn kế hoạch '+tr(x.fprofit-R.profit),'la',tbar(R.profit?x.fprofit/R.profit*100:0,'var(--la)'))}</div>
+    ${tile('Doanh thu',tr(st.rev)+of(tr(b.rev)),st.n?`${st.n} đơn · ${(st.units/st.n).toFixed(1).replace('.',',')} set mỗi đơn`:'đơn từ Đã xác nhận trở đi','',tbar(b.rev?st.rev/b.rev*100:0,'var(--do)'))}
+    ${x.cap!=null?tile('Vốn còn',tr(x.cap)+of(tr(c.sn_capital||p.cap)),`còn phải chi ${tr(x.restCost)}, ${N.short?'thiếu '+tr(N.short):'dư '+tr(N.r.left)}`,x.sp.all>0&&x.cap<((p.lim||{}).reserve||2e6)?'kim':'',tbar((c.sn_capital||p.cap)?x.cap/(c.sn_capital||p.cap)*100:0,'var(--la)')):tile('Đã chi',tr(sp.all)+of(tr(b.tot)),'theo sổ chi','',tbar(b.tot?sp.all/b.tot*100:0,'var(--la)'))}
+    ${tile(x.ended?'Lãi':'Lãi dự kiến cuối mùa',tr(x.fprofit)+of(tr(b.profit)),nsLech(N,x.fprofit),x.fprofit-b.profit<-1000?'kim':'la',tbar(b.profit?x.fprofit/b.profit*100:0,'var(--la)'))}</div>
   <div class="g2 g2--t"><div class="col">
     ${card('Nhịp bán','set đã chốt, cộng dồn',chart(c,x))}
-    ${card('Lời lỗ chiến dịch','',`<div class="pt"><div class="pt__h"><span>Khoản</span><span>Kế hoạch</span><span>Đến nay</span><span>Dự kiến</span></div>${pr('Doanh thu',R.rev,st.rev,x.frev)}${pr('Hàng và bao bì',R.goods,sp.goods,fG)}${pr('Quảng cáo',R.ads,sp.ads,fAds)}${pr('Vận chuyển, khác',R.oth,sp.oth,fOth)}<div class="tot"><span>Lãi</span><span>${tr(R.profit)}</span><span>${tr(st.rev-sp.all)}</span><span class="${dcls(x.fprofit)}">${tr(x.fprofit)}</span></div></div><p class="xs">Hàng mua trước nên lãi đến nay âm lúc đầu mùa. Bán ${R.be} set là bù đủ chi phí kế hoạch. Chưa trừ thuế.</p>`)}
+    ${card('Lời lỗ chiến dịch','',`<div class="pt"><div class="pt__h"><span>Khoản</span><span>Kế hoạch</span><span>Đến nay</span><span>Dự kiến</span></div>${pr('Doanh thu',b.rev,st.rev,x.frev)}${pr('Hàng và bao bì',N.g.lim,N.g.paid,N.g.fc)}${pr('Quảng cáo',N.q.lim,N.q.paid,N.q.can)}${pr('Vận chuyển, khác',N.s.lim+N.o.lim,oth,N.ship+N.o.fc-N.lech)}<div class="tot"><span>Lãi</span><span>${tr(b.profit)}</span><span>${tr(st.rev-N.g.paid-N.q.paid-oth)}</span><span class="${dcls(x.fprofit)}">${tr(x.fprofit)}</span></div></div><p class="xs">Hàng mua trước nên lãi đến nay âm lúc đầu mùa. Bán ${N.be} set là bù đủ chi. Chưa trừ thuế.</p><button type="button" class="b b--g" style="align-self:flex-start" ${cd('sub','ngan-sach')}>Xem ngân sách từng hạng mục</button>`)}
     ${costMini(c)}
   </div><div class="col">
     ${card('Dashboard nhắc','tự tạo khi vượt ngưỡng',`<div class="lst">${alerts(c,x).map(al).join('')}</div>`,'nhac')}
@@ -236,10 +286,10 @@ function costNote(l,p){
     return `<small>tiền cả mùa ${vnd(goodsOf(l.m,p))} ÷ ${fq(qtyOf(l.m,p)/l.q)} phần${co?', có sẵn '+fq(co)+' '+u+' tính giá 0':''}</small>`}
   return dev?`<small>giá mua ${vnd(l.base)}/${u}${co?', có sẵn '+fq(co):''}, tính bình quân</small>`:''}
 function rCost(c){
-  const M=mats(c),codes=(c.sets||[]).map(s=>s.code),p=plan(c),R=p?calc(c,p):null,st=stats(c),sp=spent(c),mut=M.filter(m=>m.kind==='mut'),tam=M.filter(tamOf),live=c.status!=='settled';
+  const M=mats(c),codes=(c.sets||[]).map(s=>s.code),p=planMua(c),N=ngan(c),R=N&&codes.length?cost(c,codes[0],N).R:null,st=stats(c),sp=spent(c),mut=M.filter(m=>m.kind==='mut'),tam=M.filter(tamOf),live=c.status!=='settled';
   if(!M.length)return `<section class="cd"><h3>Chưa có món nào</h3><p class="s">Thêm từng món trong phần quà (hũ mứt, giỏ, tem…), dashboard tự cộng ra giá cost mỗi phần.</p><div class="acts"><button type="button" class="b b--do" ${cd('mat')}>${P(I.plus,16)}Thêm món</button></div></section>`;
   const act=sp.all>0&&st.units?(sp.ads+sp.oth)/st.units:null;
-  const one=k=>{const u=unit(c,k),x=cost(c,k),pr=listPrice(c,k),ps=p&&p.sets.find(s=>s.code===k),parts=[['mut','Hũ mứt',u.mut],['hang','Giỏ, trà, lì xì',u.hang],['baobi','Bao bì',u.baobi],['ban','Chi phí bán',x.over]].filter(a=>a[2]>0);
+  const one=k=>{const x=cost(c,k,N),u=x.u,pr=listPrice(c,k),ps=p&&p.sets.find(s=>s.code===k),parts=[['mut','Hũ mứt',u.mut],['hang','Giỏ, trà, lì xì',u.hang],['baobi','Bao bì',u.baobi],['ban','Chi phí bán',x.over]].filter(a=>a[2]>0);
     if(!u.L.length)return card(esc(name(c,k)),'','<p class="xs">Set này chưa có định mức. Thêm món và đặt số lượng cho set.</p>');
     const prices=ps&&ps.tiers?ps.tiers.map(t=>[t[0],t[1]]):[['Giá bán',pr]];if(ps&&ps.avg)prices.push(['Thu bình quân dự kiến',ps.avg]);
     return `<section class="cd"><div class="hd"><h3>${esc(name(c,k))}</h3><span class="xs">${u.tam?u.tam+(kvOn()?' món theo giá dự kiến':' món tạm tính'):kvOn()?'theo giá mua thật':'đã chốt giá'}</span></div>
@@ -263,41 +313,47 @@ function rCost(c){
 function draft(c){
   if(S.pl&&S.pl.cid===c.id)return S.pl;
   const p=plan(c)||{cap:c.sn_capital||0,sets:(c.sets||[]).map(s=>({code:s.code,target:s.qty||0,gift:0,avg:s.price})),ads:(c.budget||{}).quangcao||0,ship:(c.budget||{}).vanchuyen||0,content:0,start:c.start_date,end:c.end_date};
-  const m=mats(c).filter(x=>x.kind==='mut');
-  return S.pl={cid:c.id,p:JSON.parse(JSON.stringify(p)),hu:m.length?m[0].price:null,hu0:m.length?m[0].price:null,key:null,ask:false};
+  const m=mats(c).filter(x=>x.kind==='mut'),q=JSON.parse(JSON.stringify(p));if(linked(c)&&c.sn_capital!=null)q.cap=+c.sn_capital;
+  return S.pl={cid:c.id,p:q,hu:m.length?m[0].price:null,hu0:m.length?m[0].price:null,key:null,ask:false};
 }
 const rg=(id,l,v,lo,hi,st,hint)=>`<div class="rg"><div><label for="r-${id}">${l}</label><output id="o-${id}" for="r-${id}">${outv(id,v)}</output></div><input type="range" id="r-${id}" data-rg="${id}" min="${lo}" max="${hi}" step="${st}" value="${v}">${hint?`<span class="xs">${hint}</span>`:''}</div>`;
 function outv(id,v){return /^t:|^g:/.test(id)?v+' set':/^a:/.test(id)?k1(v):id==='hu'?vnd(v):tr(v)}
 function planRes(c){
-  const d=draft(c),p=d.p,R=calc(c,p,d.hu),base=Math.max(p.cap||0,R.tot,1),w=n=>(n/base*100).toFixed(1)+'%',lim=p.lim||{},res=lim.reserve||2e6;
+  const d=draft(c),p=d.p,R=calc(c,p,d.hu),lim=p.lim||{},res=lim.reserve||2e6,N=ngan(c),kh=(v,w)=>N&&Math.abs(v-w)>=5e4?' · bản đã chốt '+tr(w):'';
   const under=p.sets.find(s=>s.floor&&s.avg<s.floor);
-  const m=R.left<0?['do','Thiếu '+tr(-R.left)+' so với vốn. Phải xin thêm vốn bên Sơn Nga Family.']:under?['kim',`Giá thu ${short(name(c,under.code))} thấp hơn giá sàn ${vnd(under.floor)}.`]:R.left<res?['kim','Dự phòng còn '+tr(R.left)+', dưới mức '+tr(res)+' nên giữ.']:['la','Vốn đủ, còn '+tr(R.left)+' dự phòng.'];
-  const pk=R.goods-R.jar,jar=R.jar,sg=[['var(--do)','Hũ mứt',jar],['var(--kim)','Giỏ, hàng khác, bao bì',pk],['var(--la)','Quảng cáo',R.ads],['#7A6656','Vận chuyển, nội dung',R.oth]];
+  const m=R.left<0?['do',R.ads>-R.left?`Thiếu ${tr(-R.left)} so với vốn: bớt quảng cáo còn ${tr(R.ads+R.left)}, hoặc xin thêm vốn.`:`Thiếu ${tr(-R.left)} so với vốn. Phải xin thêm vốn bên Sơn Nga Family.`]:under?['kim',`Giá thu ${short(name(c,under.code))} thấp hơn giá sàn ${vnd(under.floor)}.`]:R.left<res?['kim','Dự phòng còn '+tr(R.left)+', dưới mức '+tr(res)+' nên giữ.']:['la','Vốn đủ, còn '+tr(R.left)+' dự phòng.'];
+  const vk=R.nd?'Vận chuyển, nội dung, khác':'Vận chuyển',le=sum(chiLe(c),e=>e.amount),p1=theoBan(c,p),G=nhom(c).map(g=>[g.name,sum(g.M,x=>tienMon(x,p1,d.hu).fc)]).concat(le>=1?[['Chi nhập hàng chưa gắn món',le]]:[]);
+  const ln=(k,t,v)=>`<div class="kvr kvr--m"><span>${nsDot(k)}${t}</span><b>${tr(v)}</b></div>`;
   const cr=s=>{const u=unit(c,s.code,d.hu,p);return `<tr><td>${esc(name(c,s.code))}</td><td>${vnd(u.total)}</td><td>${vnd(r1000(u.total+R.over))}</td><td class="pos">${vnd(r1000((s.avg||0)-u.total-R.over))}</td></tr>`};
-  return `<div class="k2">${tile('Lãi trước thuế',tr(R.profit),R.sold?vnd(r1000(R.profit/R.sold))+' mỗi set':'','la')}${tile('Doanh thu',tr(R.rev),R.sold+' set bán')}${tile('Tổng chi',tr(R.tot),'gói '+R.made+' set'+(R.saved?', đã trừ hàng có sẵn '+tr(R.saved):''))}${tile('Vốn còn',R.left<0?'thiếu '+tr(-R.left):tr(R.left),'trên '+tr(p.cap||0),R.left<0?'do':R.left<res?'kim':'')}</div>
+  return `<div class="k2">${tile('Lãi trước thuế',tr(R.profit),(R.sold?vnd(r1000(R.profit/R.sold))+' mỗi set':'')+(N?kh(R.profit,N.base.profit):''),'la')}${tile('Doanh thu',tr(R.rev),R.sold+' set bán'+(N?kh(R.rev,N.base.rev):''))}${tile('Tổng chi',tr(R.tot),'gói '+R.made+' set'+(R.saved?', đã trừ hàng có sẵn '+tr(R.saved):'')+(N?kh(R.tot,N.base.tot):''))}${tile('Dự phòng',R.left<0?'thiếu '+tr(-R.left):tr(R.left),'trên vốn '+tr(p.cap||0),R.left<0?'do':R.left<res?'kim':'')}</div>
   ${al({k:m[0],i:m[0]==='la'?I.check:I.alert,t:m[1],s:`Bán ${R.be} set là bù đủ chi, ${R.becap} set là thu lại cả vốn.`})}
-  <div class="fl"><span>Tiền đi đâu</span><span class="bar bar--l">${sg.map(a=>`<i style="width:${w(a[2])};background:${a[0]}"></i>`).join('')}</span><div class="leg leg--2">${sg.map(a=>`<span><i style="background:${a[0]}"></i>${a[1]} <b class="num">${tr(a[2])}</b></span>`).join('')}</div></div>
+  <div class="fl"><span>Tiền đi đâu <small>tiền hàng theo giá mua thật ở Hàng và kho</small></span>${nsBar(nsPart(R.hang,Math.max(0,R.left),R.ads,R.shipV+R.nd,vk),'Phương án này',1)}
+    <div class="nsl">${ln('hang','Tiền hàng',R.hang)}${G.map(g=>`<div class="kvr kvr--c"><span>${esc(g[0])}</span><b>${tr(g[1])}</b></div>`).join('')}${ln('dp','Dự phòng',Math.max(0,R.left))}${ln('qc','Quảng cáo',R.ads)}${ln('vc',vk,R.shipV+R.nd)}</div>
+    <button type="button" class="b b--g" style="align-self:flex-start" ${cd('sub','ngan-sach')}>Xem từng món ở Ngân sách</button></div>
   <div class="scroll"><table class="tb"><thead><tr><th>Mỗi phần quà</th><th>Giá vốn hàng</th><th>Giá cost</th><th>Lãi</th></tr></thead><tbody>${p.sets.map(cr).join('')}</tbody></table></div>`;
 }
 // Điện thoại: dải tóm tắt bám đầu màn hình khi kéo thanh
-function planBar(c){const d=draft(c),R=calc(c,d.p,d.hu);return `<span>${R.sold} set · lãi <b>${tr(R.profit)}</b></span><span>${R.left<0?'thiếu vốn':'vốn còn'} <b>${tr(Math.abs(R.left))}</b></span>`}
+function planBar(c){const d=draft(c),R=calc(c,d.p,d.hu);return `<span>${R.sold} set · lãi <b>${tr(R.profit)}</b></span><span>${R.left<0?'thiếu vốn':'dự phòng'} <b>${tr(Math.abs(R.left))}</b></span>`}
 function planHead(c){
-  const d=draft(c),row=planRow(c),R=calc(c,d.p,d.hu),same=row&&!dirty(c);
-  return `<div class="hero__t" style="flex:1 1 380px"><div class="r1"><h2 style="font-size:22px">Kế hoạch ${esc(c.name)}</h2>${tag(same?'Chính thức, bản '+row.version:row?'Đang thử, chưa chốt':'Bản nháp',same?'pos':'warn')}</div><p class="s">${R.sold} set · doanh thu ${tr(R.rev)} · lãi ${tr(R.profit)}${row?` · chốt ${fd(dayKey(row.created_at))}`:''}</p></div>
+  // Bản chính thức hiện đúng số lúc chốt, không trôi theo giá hàng; lệch bao nhiêu xem ở dòng Ngân sách ngay dưới
+  const d=draft(c),row=planRow(c),R=calc(c,d.p,d.hu),same=row&&!dirty(c),b=same?ngan(c).base:null;
+  return `<div class="hero__t" style="flex:1 1 380px"><div class="r1"><h2 style="font-size:22px">Kế hoạch ${esc(c.name)}</h2>${tag(same?'Chính thức, bản '+row.version:row?'Đang thử, chưa chốt':'Bản nháp',same?'pos':'warn')}</div><p class="s">${b?`${b.sold} set · doanh thu ${tr(b.rev)} · lãi kế hoạch ${tr(b.profit)}`:`${R.sold} set · doanh thu ${tr(R.rev)} · lãi ${tr(R.profit)}`}${row?` · chốt ${fd(dayKey(row.created_at))}`:''}</p></div>
   ${c.status==='settled'?'':same?'':`<div class="hero__b"><button type="button" class="b b--do" ${cd('ask')}>${row?'Chốt bản mới':'Chốt làm kế hoạch chính thức'}</button>${row?`<button type="button" class="b b--o" ${cd('undo')}>Bỏ thử</button>`:''}</div>`}
-  ${d.ask?`<div class="box box--do" style="flex:1 1 100%"><p style="font-size:14px"><b>Chốt ${R.sold} set, doanh thu ${tr(R.rev)}, lãi ${tr(R.profit)}?</b> Các màn hình khác sẽ so theo số này. Mục tiêu, ngân sách và số set của chiến dịch đổi theo. Bản cũ vẫn được lưu.</p><div class="acts"><button type="button" class="b b--la" ${cd('ok')}>Chốt</button><button type="button" class="b b--o" ${cd('no')}>Xem lại</button></div></div>`:''}`;
+  ${d.ask?`<div class="box box--do" style="flex:1 1 100%"><p style="font-size:14px"><b>Chốt ${R.sold} set, doanh thu ${tr(R.rev)}, lãi ${tr(R.profit)}?</b> Hạn mức ngân sách đặt lại: tiền hàng ${tr(R.hang)}, quảng cáo ${tr(R.ads)}, ${R.nd?'vận chuyển, nội dung và khoản khác':'vận chuyển'} ${tr(R.shipV+R.nd)}, ${R.left<0?`<b class="neg">thiếu ${tr(-R.left)} vốn</b>`:'dự phòng '+tr(R.left)}. Các màn hình khác so theo số này, mục tiêu và số set của chiến dịch đổi theo. Bản cũ vẫn được lưu.</p><div class="acts"><button type="button" class="b b--la" ${cd('ok')}>Chốt</button><button type="button" class="b b--o" ${cd('no')}>Xem lại</button></div></div>`:''}`;
 }
 function dirty(c){const d=S.pl,p=plan(c);if(!d||d.cid!==c.id)return false;if(!p)return true;return d.hu!==d.hu0||['ads','ship','content'].some(k=>(d.p[k]||0)!==(p[k]||0))||d.p.sets.some((s,i)=>['target','gift','avg'].some(k=>(s[k]||0)!==((p.sets[i]||{})[k]||0)))}
 function rPlan(c){
   const d=draft(c),p=d.p,sc=p.scen||[],off=plan(c);
   const g=(t,h)=>`<div class="grp"><span class="cap">${t}</span>${h}</div>`;
+  const sp=spent(c),ban=stats(c).set,da=v=>v>0?`Đã chi ${tr(v)}, kết quả không tính thấp hơn số này.`:'',N=off?ngan(c):null,L=N?nsLoi(N):null,huDu=mats(c).filter(m=>m.kind==='mut').every(m=>!tienMon(m,off||p).lack);
   return `<section class="cd hero" id="pl-head">${planHead(c)}</section>
+  ${N?al({k:L[0],i:L[0]==='la'?I.check:I.alert,t:'Thực tế: '+L[1].charAt(0).toLowerCase()+L[1].slice(1),s:`${L[2]} ${laiCap(N)}: ${tr(N.profit)}, ${nsLech(N)}.`,go:['Mở Ngân sách',cd('sub','ngan-sach')]}):''}
   <div class="g2 g2--e"><div class="col"><section class="cd"><div class="hd"><h3>Thử phương án</h3><span class="xs">kéo thanh, số tự tính lại</span></div>
     ${sc.length?`<div class="seg" id="pl-scen" role="group" aria-label="Phương án mẫu" style="grid-template-columns:repeat(${sc.length},minmax(0,1fr))">${sc.map((x,i)=>`<button type="button" ${cd('scen',i)} aria-pressed="${d.key===i}">${esc(x.k)}<span class="xs" style="display:block">${sum(Object.values(x.t),y=>y)} set</span></button>`).join('')}</div>`:''}
     <div class="pl-st" id="pl-st">${planBar(c)}</div>
-    ${g('Số set',p.sets.map((s,i)=>rg('t:'+i,esc(name(c,s.code))+' bán',s.target||0,0,Math.max(150,(s.target||0)*2),1)+rg('g:'+i,short(esc(name(c,s.code)))+' biếu, quay chụp',s.gift||0,0,30,1)).join(''))}
+    ${g('Số set',p.sets.map((s,i)=>rg('t:'+i,esc(name(c,s.code))+' bán',s.target||0,0,Math.max(150,(s.target||0)*2),1,(u=>u?`Đã chốt ${u} set, kết quả không tính thấp hơn số này.`:'')((ban[s.code]||{}).u))+rg('g:'+i,short(esc(name(c,s.code)))+' biếu, quay chụp',s.gift||0,0,30,1)).join(''))}
     ${g('Giá thu bình quân',p.sets.map((s,i)=>{const hi=Math.max(listPrice(c,s.code),s.avg||0);return rg('a:'+i,esc(name(c,s.code)),s.avg||0,Math.round(hi*.75/1000)*1000,hi,1000,`Niêm yết ${k1(listPrice(c,s.code))}${s.floor?', giá sàn '+k1(s.floor):''}`)}).join(''))}
-    ${g('Chi phí',(d.hu!=null?rg('hu','Giá mua một hũ mứt',d.hu,10000,60000,1000,'Thử ở đây không đổi giá thật. Giá thật sửa ở mục Giá cost.'):'')+rg('ads','Quảng cáo',p.ads||0,0,15e6,5e5)+rg('ship','Vận chuyển',p.ship||0,0,5e6,1e5)+rg('content','Nội dung, chụp ảnh',p.content||0,0,5e6,1e5))}
+    ${g('Chi phí',(d.hu!=null?rg('hu',huDu?'Giá một hũ mứt mua thêm':'Giá mua một hũ mứt',d.hu,10000,60000,1000,huDu?'Hũ trong kế hoạch đã đặt đủ, tính theo giá thật. Giá này chỉ dùng cho hũ mua thêm khi tăng số set.':'Thử ở đây không đổi giá thật. Giá thật sửa ở mục Giá cost.'):'')+rg('ads','Quảng cáo',p.ads||0,0,15e6,5e5,da(sp.ads))+rg('ship','Vận chuyển',p.ship||0,0,5e6,1e5,da(sp.ship+shipKD(c)))+rg('content',sp.khac?'Nội dung, chụp ảnh, khoản khác':'Nội dung, chụp ảnh',p.content||0,0,5e6,1e5,da(sp.khac)))}
   </section></div><div class="col"><section class="cd"><div class="hd"><h3>Kết quả</h3><span class="xs">tự tính</span></div><div id="pl-res" class="col">${planRes(c)}</div></section>
   ${off?card('Bậc giá','form Ghi đơn tự gợi ý',`<div class="scroll"><table class="tb"><thead><tr><th>Bậc</th>${off.sets.map(s=>`<th>${esc(short(name(c,s.code)))}</th>`).join('')}</tr></thead><tbody>${(off.sets[0].tiers||[]).map((t,i)=>`<tr><td><b>${esc(t[0])}</b><small>${i===0?'Khách mới sau '+dm((off.early||[])[1]):`Khách cũ, email, đơn ${dm((off.early||[])[0])} đến ${dm((off.early||[])[1])}, hoặc từ ${off.bulk||5} set`}</small></td>${off.sets.map(s=>`<td>${vnd((s.tiers[i]||[])[1])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`)
    +card('Mục tiêu theo kênh','set',`<div class="scroll"><table class="tb"><tbody>${(off.channels||[]).map(a=>`<tr><td>${esc(a[0])}</td><td><b>${a[1]}</b></td></tr>`).join('')}</tbody></table></div>`):''}</div></div>`;
@@ -309,8 +365,11 @@ function planInput(c,el){
   document.getElementById('pl-res').innerHTML=planRes(c);document.getElementById('pl-head').innerHTML=planHead(c);document.getElementById('pl-st').innerHTML=planBar(c);
   document.querySelectorAll('#pl-scen button').forEach(b=>b.setAttribute('aria-pressed','false'));
 }
+// Mốc lúc chốt, lưu cùng bản kế hoạch: tiền hàng cả mùa từng món, chi nhập hàng chưa gắn món, giá cost mỗi set
+function mocOf(c,p,R){R=R||calc(c,p);return {hang:Object.fromEntries(mats(c).map(m=>[m.id,Math.round(tienMon(m,p).fc)])),le:Math.round(sum(chiLe(c),e=>e.amount)),cost:Object.fromEntries(p.sets.map(x=>[x.code,Math.round(unit(c,x.code,null,p).total+R.over)]))}}
 async function planSave(c,btn){
-  const d=draft(c),p=d.p,R=calc(c,p),by={nhap:R.goods-R.baobi,baobi:R.baobi,quangcao:p.ads||0,vanchuyen:p.ship||0,khac:(p.content||0)+Math.max(0,R.left)};
+  const d=draft(c),p=d.p;p.sets=theoBan(c,p).sets;const R=calc(c,p),bb=sum(mats(c).filter(m=>m.kind==='baobi'),m=>tienMon(m,p).fc)+sum(chiLe(c).filter(e=>e.cat==='baobi'),e=>e.amount),by={nhap:R.hang-bb,baobi:bb,quangcao:R.ads,vanchuyen:R.shipV,khac:R.nd+Math.max(0,R.left)};
+  p.ads=R.ads;p.ship=R.shipV;p.content=R.nd;p.moc=mocOf(c,p,R);
   Object.keys(by).forEach(k=>by[k]=Math.round(by[k]));
   // Đổi tổng số set thì nhịp bán và chỉ tiêu kênh co giãn theo, cộng lại vẫn đúng tổng
   const A=p.pace||[],t0=A.length?A[A.length-1][1]:0;if(t0&&t0!==R.sold)p.pace=A.map(a=>[a[0],Math.round(a[1]*R.sold/t0)]);
@@ -319,6 +378,148 @@ async function planSave(c,btn){
   if(p.start)camp.start_date=p.start;if(p.end)camp.end_date=p.end;
   await busy(btn,async()=>{try{await save('plan',null,{campaign_id:c.id,plan:p,campaign:camp});S.pl=null;toast('Đã chốt kế hoạch chính thức');render()}catch(e){toast(errText(e))}});
 }
+
+/* ---------------- Ngân sách: nối Kế hoạch với Hàng và kho, Chi phí (01/01/2027) ---------------- */
+const NSC={hang:'var(--do)',dp:'var(--kim)',qc:'#2F6DA8',vc:'#A8937A'};
+const p1=v=>(Math.round(v*1000)/10).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%';
+const resOf=N=>(N.p.lim||{}).reserve||2e6,vcOf=N=>N.o.lim||N.o.paid?'Vận chuyển, khác':'Vận chuyển';
+// Thanh chia vốn, xếp đúng thứ tự lấn: tiền hàng dài ra thì ăn vào dự phòng trước, rồi mới tới quảng cáo
+const nsPart=(h,dp,qc,vc,t)=>[['hang','Tiền hàng',h],['dp','Dự phòng',dp],['qc','Quảng cáo',qc],['vc',t,vc]];
+const nsNow=N=>nsPart(N.g.fc,N.r.left,N.q.can,N.s.fc+N.o.fc,vcOf(N)),nsKe=N=>nsPart(N.g.lim,N.base.dp,N.q.lim,N.s.lim+N.o.lim,vcOf(N));
+function nsBar(A,nm,hep){const L=A.filter(a=>a[2]>=1),tot=sum(L,a=>a[2])||1;
+  return `<div class="nsb" role="img" aria-label="${nm}: ${L.map(a=>a[1]+' '+tr(a[2])+', '+p1(a[2]/tot)).join('; ')}">${L.map(a=>{const w=a[2]/tot;return `<i class="nsb__${a[0]}" style="flex:${Math.max(1,Math.round(w*1e4))} 1 0" title="${a[1]} ${vnd(a[2])}, ${p1(w)}">${w>=.07?`<span>${w>=(hep?.4:.17)?`<b${w<.4?' class="pc"':''}>${a[1]}</b> `:''}${pct(w)}</span>`:''}</i>`}).join('')}</div>`}
+const nsDot=k=>`<i class="nsd" style="background:${NSC[k]}"></i>`;
+// Hai đoạn: đã chi (đậm), còn phải chi hoặc còn chi được (nhạt)
+const bar2=(a,b,tot,col)=>{const w=v=>(Math.max(0,Math.min(1,tot>0?v/tot:0))*100).toFixed(1);return `<span class="bar"><i style="width:${w(a)}%;background:${col}"></i><i style="width:${w(b)}%;background:${col};opacity:.38"></i></span>`};
+const nsLech=(N,v)=>{const d=(v==null?N.profit:v)-N.base.profit;return Math.abs(d)<1000?'đúng kế hoạch':(d<0?'thấp hơn kế hoạch ':'cao hơn kế hoạch ')+tr(Math.abs(d))};
+// Dưới mức nên giữ, chỉ tính khi hai số hiện ra khác nhau (1,97 và 2 tr đều hiện 2 tr)
+const duoiDp=N=>N.r.left<resOf(N)&&tr(N.r.left)!==tr(resOf(N));
+// Câu kết luận dùng chung cho mọi màn: [mức, tiêu đề, câu phụ]
+function nsLoi(N){
+  const {g,q,r,s,o}=N,vi=[['Tiền hàng',g.over,N.hon&&g.over>0?` vì bán hơn kế hoạch ${N.hon} set`:''],['Vận chuyển',s.over],['Khoản khác',o.over],['Quảng cáo',q.over]].filter(a=>a[1]>0).map((a,i)=>(i?a[0].toLowerCase():a[0])+' vượt '+tr(a[1])+(a[2]||'')).join(', ')||`Vốn đã cấp ${tr(N.cap)}, kế hoạch tính ${tr(N.bs)}`;
+  const qc=q.want>=1,qd=t=>qc?t+tr(q.want):'';
+  if(N.ended)return [N.short?'do':'la',`Hết mùa bán, đã chi ${tr(g.paid+q.paid+s.paid+o.paid)} trên vốn ${tr(N.cap)}.`,`Tiền hàng ${tr(g.fc)} trên hạn mức ${tr(g.lim)}${g.rest>=1?`, còn phải chi ${tr(g.rest)}`:''}. Quảng cáo ${tr(q.paid)} trên ${tr(q.lim)}.`];
+  if(N.short)return ['do',`Thiếu ${tr(N.short)} vốn.`,`${vi}: đã hết dự phòng${qc?' và cả phần quảng cáo chưa chi':''}.`];
+  if(q.cut)return ['do',`Quảng cáo chỉ còn ${tr(q.can)}, không đủ ${tr(q.want)} như kế hoạch.`,`${vi}: ${r.lim>=1?`lấy hết ${tr(r.lim)} dự phòng, rồi `:''}lấn ${tr(q.cut)} sang quảng cáo.`];
+  if(r.left<r.lim)return ['kim',`${vi}, đang lấy từ dự phòng.`,`Dự phòng còn ${tr(r.left)}${duoiDp(N)?`, dưới mức ${tr(resOf(N))} nên giữ`:''}.${qd(' Quảng cáo vẫn đủ ')}${qc?'.':''}`];
+  if(duoiDp(N))return ['kim',`Dự phòng chỉ có ${tr(r.left)}, nên giữ từ ${tr(resOf(N))}.`,`Tiền hàng ${g.over<0?'thấp hơn hạn mức '+tr(-g.over):'đúng hạn mức'}${qd(', quảng cáo đủ ')}. Hàng đội giá thêm là sớm ${qc?'lấn sang quảng cáo':'thiếu vốn'}.`];
+  return ['la',`Tiền hàng ${g.over<0?'thấp hơn hạn mức '+tr(-g.over):'đúng hạn mức'}${qd(', quảng cáo đủ ')}.`,r.left>N.base.dp?`Dự phòng ${tr(r.left)}, nhiều hơn kế hoạch ${tr(r.left-N.base.dp)}.`:`Dự phòng ${tr(r.left)} chưa dùng tới.`];
+}
+const laiCap=N=>N.ended?'Lãi cả mùa':`Lãi khi bán đủ ${N.sold} set`;
+const nhom=c=>{const M=mats(c),G=kvOn()?groups(c):[];return [...G.map(g=>({id:g.id,name:g.name,M:M.filter(m=>m.group_id===g.id)})),{id:0,name:G.length?'Chưa xếp nhóm':'Hàng trong phần quà',M:M.filter(m=>!G.some(g=>g.id===m.group_id))}].filter(o=>o.M.length)};
+function nsTiles(N){const {g,q,r}=N,res=resOf(N),d=N.profit-N.base.profit;
+  return `<div class="k4">${tile('Tiền hàng cả mùa',tr(g.fc)+of(tr(g.lim)),`đã chi ${tr(g.paid)} · còn phải chi ${tr(g.rest)}`,g.over>0?(q.cut||N.short?'do':'kim'):'',bar2(g.paid,g.rest,Math.max(g.fc,g.lim),NSC.hang))}
+    ${tile('Dự phòng',tr(r.left)+of(tr(r.lim)),r.left<r.lim?(r.left?`đã lấy ${tr(r.lim-r.left)}, nên giữ từ ${tr(res)}`:'đã dùng hết'):duoiDp(N)?`chưa dùng, nên giữ từ ${tr(res)}`:'chưa dùng tới',!r.left?'do':r.left<r.lim||duoiDp(N)?'kim':'',bar2(r.left,0,Math.max(r.lim,r.left,1),NSC.dp))}
+    ${tile('Quảng cáo',tr(q.can)+of(tr(q.lim)),q.cut?`mất ${tr(q.cut)} · còn chi được ${tr(q.left)}`:(q.paid?'đã chi '+tr(q.paid):'chưa chi')+' · còn chi được '+tr(q.left),q.cut?'do':'',bar2(q.paid,q.left,Math.max(q.want,1),NSC.qc))}
+    ${tile(laiCap(N),tr(N.profit)+of(tr(N.base.profit)),nsLech(N),d<-1000?'kim':'la',bar2(Math.max(0,N.profit),0,Math.max(N.base.profit,N.profit,1),'var(--la)'))}</div>`}
+// Bảng ngân sách: mỗi hạng mục, tiền hàng mở tới từng nhóm và từng món
+function nsBang(c,N){
+  const {g,q,s,o,r}=N,H=(N.p.moc||{}).hang||null,S0=S.nsg||{},live=c.status!=='settled',T0=N.bs||1,T1=N.cap||1;
+  const so=(d,t)=>d==null?'':!d?`<span class="mu">${t||'đúng'}</span>`:d>0?`<b class="neg">vượt ${tr(d)}</b>`:`<b class="pos">bớt ${tr(-d)}</b>`,z=v=>Math.abs(v)<2?0:Math.round(v);
+  const row=(k,t,sub,a,b,d)=>`<div class="nst__m"><span>${nsDot(k)}<b>${t}</b><small>${sub}</small></span><span>${tr(a)}<small>${p1(a/T0)}</small></span><span>${tr(b)}<small>${p1(b/T1)}</small></span><span>${d}</span></div>`;
+  const by=new Map(g.items.map(x=>[x.m.id,x])),lim=m=>H?+H[m.id]||0:null;
+  const mon=m=>{const x=by.get(m.id),k=kcost(c,{m,cp:curPrice(m),ex:x.ex,co:opn(m)},N.p1),L=lim(m),cs=!k?'':k.same?vnd(Math.round(k.v))+' mỗi phần':k.per.map(a=>ABBR(name(c,a[0]))+' '+vnd(Math.round(a[1]))).join(', ')+' mỗi phần';
+    return `<div class="nst__i"><span>${live?`<button type="button" class="lk" ${cd(kvOn()?'item':'mat',m.id)}>${esc(m.name)}</button>`:esc(m.name)}<small>${[cs,x.paid?'đã chi '+tr(x.paid):'',x.due+x.buy>=1?'còn phải chi '+tr(x.due+x.buy):''].filter(Boolean).join(' · ')||'chưa có giá'}</small></span><span>${L==null?'':tr(L)}</span><span>${tr(x.fc)}</span><span>${L==null?'':H[m.id]==null?'<b class="neg">món mới</b>':so(z(x.fc-L))}</span></div>`};
+  const gr=G=>{const X=G.M.map(m=>by.get(m.id)),fc=sum(X,x=>x.fc),pd=sum(X,x=>x.paid),L=H?sum(G.M,lim):null,on=!!S0[G.id];
+    return `<div class="nst__g"><span><button type="button" class="nst__b" ${cd('nsg',G.id)} aria-expanded="${on}">${P(IC.chr,15)}${esc(G.name)}</button><small>${G.M.length} món · đã chi ${tr(pd)}${fc-pd>=1?' · còn phải chi '+tr(fc-pd):''}</small></span><span>${L==null?'':tr(L)}</span><span>${tr(fc)}</span><span>${L==null?'':so(z(fc-L))}</span></div>${on?G.M.map(mon).join(''):''}`};
+  const leV=sum(g.le,e=>e.amount),le0=(N.p.moc||{}).le||0,bo=H?sum(Object.keys(H).filter(k=>!by.has(+k)),k=>H[k]):0;
+  const them=(leV>=1||le0>=1?`<div class="nst__g"><span><b class="nst__t">Chi nhập hàng chưa gắn món</b><small>${g.le.length?`${g.le.length} khoản ở Chi phí${live?`, <button type="button" class="lk" ${cd('sub','kho')}>gắn món</button> để khỏi tính hai lần`:''}`:'đã gắn món hết'}</small></span><span>${H?tr(le0):''}</span><span>${tr(leV)}</span><span>${H?so(z(leV-le0)):''}</span></div>`:'')+(bo>=1?`<div class="nst__g"><span><b class="nst__t">Món đã bỏ sau khi chốt</b></span><span>${tr(bo)}</span><span>${tr(0)}</span><span>${so(-z(bo))}</span></div>`:'');
+  const left=capLeft(c);
+  return `<section class="cd"><div class="hd"><h3>Vốn ${tr(N.cap)} chia thế nào</h3><span class="xs">hạn mức chốt ${fd(dayKey(planRow(c).created_at))}${N.cap!==N.bs?`, lúc đó vốn ${tr(N.bs)}`:''}</span></div>
+    <div class="nsb2"><span>Kế hoạch</span>${nsBar(nsKe(N),'Kế hoạch')}<span>Hiện tại</span>${nsBar(nsNow(N),'Hiện tại')}</div>
+    <div class="pt nst"><div class="pt__h"><span>Hạng mục</span><span>Kế hoạch</span><span>Hiện tại</span><span>So kế hoạch</span></div>
+      ${row('hang','Tiền hàng',`đã chi ${tr(g.paid)} · còn phải chi ${tr(g.rest)}`,g.lim,g.fc,so(g.over))}
+      ${nhom(c).map(gr).join('')}${them}
+      ${row('dp','Dự phòng',`nên giữ từ ${tr(resOf(N))}`,N.base.dp,r.left,z(r.left-N.base.dp)===0?'<span class="mu">còn nguyên</span>':r.left>N.base.dp?`<b class="pos">thêm ${tr(r.left-N.base.dp)}</b>`:r.left?`<b class="warn">đã lấy ${tr(N.base.dp-r.left)}</b>`:'<b class="neg">đã hết</b>')}
+      ${row('qc','Quảng cáo',`đã chi ${tr(q.paid)} · còn chi được ${tr(q.left)}`,q.lim,q.can,q.cut?`<b class="neg">mất ${tr(q.cut)}</b>`:so(q.over,'đủ'))}
+      ${row('vc',vcOf(N),`đã chi ${tr(s.paid+o.paid)}${s.don?`, có ${tr(s.don)} phí ship đơn trả từ tài khoản`:''}`,s.lim+o.lim,s.fc+o.fc,so(s.over+o.over,'đủ'))}
+      ${N.short?`<div class="tot"><span>Cần có</span><span>${tr(N.bs)}</span><span>${tr(N.cap+N.short)}</span><span class="neg">thiếu ${tr(N.short)}</span></div>`:`<div class="tot"><span>Vốn</span><span>${tr(N.bs)}</span><span>${tr(N.cap)}</span><span class="pos">đủ</span></div>`}</div>
+    ${left!=null&&live?`<p class="xs">Sổ tài khoản còn <b>${vnd(left)}</b>, ${nsCho(c,N)}.</p>`:''}</section>`;
+}
+// Tiền còn trong tài khoản đang để dành cho việc gì. Chỉ trừ phần đã trả thật nên cộng lại đúng bằng sổ
+function nsCho(c,N){N=N||ngan(c);if(!N||capLeft(c)==null)return '';
+  const E=D().expenses.filter(e=>e.campaign_id===c.id&&e.paid),tra=(...k)=>sum(E.filter(e=>k.includes(e.cat)),e=>e.amount),L=[[N.g.fc-tra('nhap','baobi'),'tiền hàng còn phải chi'],[N.q.can-tra('quangcao'),'quảng cáo'],[N.s.fc+N.o.fc-tra('vanchuyen','khac')-N.s.don,vcOf(N).toLowerCase()]].filter(a=>a[0]>=1);
+  return (L.length?'đã có chỗ cho '+L.map(a=>tr(a[0])+' '+a[1]).join(', ')+', ':'')+(N.short?`<b class="neg">thiếu ${vnd(N.short)}</b>`:`dư thật sự <b>${vnd(N.r.left)}</b>`)}
+// Doanh thu trừ dần từng khoản ra lãi. Khoản nào lệch kế hoạch mới ghi số kế hoạch bên cạnh
+function nsLai(N,x){
+  const b=N.base,vc=N.ship+N.o.fc-N.lech,lo=Math.min(0,N.profit),hi=Math.max(N.rev,1),X=v=>((v-lo)/(hi-lo)*100).toFixed(2);let cur=N.rev;
+  const R=[['Doanh thu',N.rev,b.rev,0,N.rev,'#CDB99A','']];
+  [['Tiền hàng',N.g.fc,N.g.lim,NSC.hang],['Quảng cáo',N.q.can,N.q.lim,NSC.qc],[N.lech?'Vận chuyển, khác, đối soát đơn':vcOf(N),vc,N.s.lim+N.o.lim,NSC.vc]].forEach(([t,v,k,col])=>{R.push([t,v,k,Math.min(cur-v,cur),Math.max(cur-v,cur),col,'−']);cur-=v});
+  R.push(['Lãi',N.profit,b.profit,Math.min(0,N.profit),Math.max(0,N.profit),'var(--la)','']);
+  const dau=(v,g)=>g&&Math.abs(v)>=1?(v<0?'+':'−')+tr(Math.abs(v)):tr(v),u=N.st.units,z=v=>Math.abs(v)<1000;
+  // Vì sao lãi đổi: cộng các dòng lại đúng bằng phần chênh
+  const gia=sum(N.S,y=>y.rev-y.u*y.avg),so=N.rev-b.rev-gia,W=[['Tiền hàng '+(N.g.over>0?'tăng':'giảm'),-(N.g.fc-N.g.lim)],[N.q.cut?'Quảng cáo bớt vì hết vốn':'Quảng cáo vượt kế hoạch',-(N.q.can-N.q.lim)],['Vận chuyển, khoản khác',-(N.ship+N.o.fc-N.s.lim-N.o.lim)],['Giá bán thật so giá kế hoạch',gia],['Số set bán',so],['Ship, hoàn hàng khi đối soát đơn',N.lech]].filter(a=>!z(a[1])),d=N.profit-b.profit;
+  return `<section class="cd"><div class="hd"><h3>${N.ended?'Lời lỗ cả mùa':`Lời lỗ khi bán đủ ${N.sold} set`}</h3><span class="xs">${N.ended?u+' set':u?`${u} set giá thật, ${N.rem} set giá kế hoạch`:'theo giá thu kế hoạch'}</span></div>
+    <div class="nsw">${R.map(([t,v,k,a,e,col,g])=>`<div><div class="row"><span>${t==='Lãi'||t==='Doanh thu'?`<b>${t}</b>`:t}${dau(v,g)===dau(k,g)?'':`<small>kế hoạch ${dau(k,g)}</small>`}</span><b class="num${t==='Lãi'?(v<0?' neg':' pos'):''}">${dau(v,g)}</b></div><span class="nsw__b"><i style="left:${X(a)}%;width:${Math.max(.6,X(e)-X(a)).toFixed(2)}%;background:${col}"></i></span></div>`).join('')}</div>
+    ${W.length?`<div class="box box--ns"><span class="cap">Vì sao lãi ${d<0?'giảm':'tăng'} ${tr(Math.abs(d))}</span>${W.map(a=>`<div class="kvr"><span>${a[0]}</span><b class="${a[1]<0?'neg':'pos'}">${a[1]>0?'+':'−'}${tr(Math.abs(a[1]))}</b></div>`).join('')}${N.q.cut?`<span class="xs">Quảng cáo ít hơn kế hoạch nên số này chỉ đúng khi vẫn bán đủ ${N.sold} set.</span>`:''}</div>`:''}
+    ${x&&x.cham&&!N.ended?`<p class="s">Theo nhịp bán hiện tại, cuối mùa khoảng ${x.fc} set thì ${x.fprofit<0?'lỗ':'lãi'} <b>${tr(Math.abs(x.fprofit))}</b>.</p>`:''}
+    <p class="xs">Bán ${N.be} set là bù đủ chi, từ set sau đó là lời. Chưa trừ thuế.</p></section>`;
+}
+// Lời từng set theo giá bán và giá cost hiện tại. Chi phí bán chia đều cho số set bán cả mùa
+function nsSets(c,N){
+  const C0=(N.p.moc||{}).cost||{};
+  return card('Lời mỗi set',N.st.units?'set đã bán lấy giá thật':'theo giá thu kế hoạch',`<div class="cm">${N.S.map(x=>{const gc=cost(c,x.code,N),hg=gc.u.total,over=gc.over,gb=x.u?x.rev/x.u:x.avg,l=gb-gc.full,l0=C0[x.code]!=null?x.avg-C0[x.code]:null,A=[['hang',hg],['vc',over]],w=v=>Math.max(0,gb?v/gb*100:0).toFixed(1);
+    return `<div class="setr"><div class="row"><b>${esc(name(c,x.code))}</b><b class="num ${l<0?'neg':'pos'}" style="font-size:18px">${l<0?'lỗ':'lời'} ${vnd(r1000(Math.abs(l)))}</b></div>
+      <span class="bar bar--l" aria-hidden="true">${A.map(a=>`<i style="width:${w(a[1])}%;background:${NSC[a[0]]}"></i>`).join('')}<i style="width:${w(l)}%;background:var(--la)"></i></span>
+      <div class="kvr"><span>Giá bán${x.u?` thật, bình quân ${x.u} set`:' bình quân kế hoạch'}</span><b>${vnd(r1000(gb))}</b></div><div class="kvr"><span>${nsDot('hang')}Tiền hàng</span><b>−${vnd(Math.round(hg))}</b></div><div class="kvr"><span>${nsDot('vc')}Quảng cáo, vận chuyển, set biếu</span><b>−${vnd(r1000(over))}</b></div>
+      ${l0!=null?`<span class="xs">${Math.abs(l-l0)<500?'Đúng như lúc chốt kế hoạch.':`Lúc chốt kế hoạch là ${vnd(r1000(l0))}, ${l<l0?'giảm':'tăng'} ${vnd(r1000(Math.abs(l-l0)))}.`}</span>`:''}</div>`}).join('')}</div>`);
+}
+// Thử trước khi tiền hàng tăng: chỉ tính trong thẻ này, không đổi số thật
+const nstMax=N=>Math.ceil((N.r.left+N.q.left+2e6)/5e5)*5e5;
+function nsThu(c,N){
+  const v=Math.min(S.nst||0,nstMax(N)),M=ngan(c,{g:v}),ln=(t,a,b,bad)=>`<div class="kvr"><span>${t}</span><b>${tr(a)}${Math.abs(a-b)>=1?` → <span class="${bad?'neg':''}">${tr(b)}</span>`:''}</b></div>`;
+  if(!v)return `<div class="nsb2">${'<span>Hiện tại</span>'+nsBar(nsNow(N),'Hiện tại',1)}</div><p class="s">${N.short?'Vốn đang thiếu, tiền hàng tăng bao nhiêu là thiếu thêm bấy nhiêu.':N.q.cut?`Tiền hàng đang lấn sang quảng cáo. Tăng thêm <b>${tr(N.q.left)}</b> nữa là hết cả quảng cáo.`:`Tiền hàng tăng tới <b>${tr(N.r.left)}</b> vẫn còn dự phòng đỡ. Quá mức đó thì lấn sang quảng cáo, tăng hơn <b>${tr(N.r.left+N.q.left)}</b> là thiếu vốn.`}</p>`;
+  const du=M.profit-M.q.cut,gap=N.base.profit-du,mg=sum(N.S,x=>x.tg*(x.avg-unit(c,x.code).total))/Math.max(1,N.base.sold),up1=N.rem?Math.ceil(gap/N.rem/1000)*1000:0,tran=sum(N.S,x=>x.rem*Math.max(0,listPrice(c,x.code)-x.avg));
+  return `<div class="nsb2"><span>Hiện tại</span>${nsBar(nsNow(N),'Hiện tại',1)}<span>Nếu tăng</span>${nsBar(nsNow(M),'Nếu tiền hàng tăng '+tr(v),1)}</div>
+    <div class="box box--ns">${ln('Dự phòng',N.r.left,M.r.left,!M.r.left)}${ln('Quảng cáo được chi',N.q.can,M.q.can,1)}${M.short?`<div class="kvr"><span>Thiếu vốn</span><b class="neg">${tr(M.short)}</b></div>`:''}${ln(laiCap(N),N.profit,M.profit,1)}</div>
+    <div class="nsc">${M.q.cut||M.short?`<p>${P(I.info,16)}<span>Muốn giữ đủ ${tr(M.q.want)} quảng cáo: xin thêm <b>${tr(M.q.cut+M.short)}</b> vốn, lãi còn <b>${tr(du)}</b>.</span></p>`:''}${gap>=1000&&up1?`<p>${P(I.info,16)}<span>Muốn giữ lãi ${tr(N.base.profit)}${M.q.cut?' mà vẫn đủ quảng cáo':''}: mỗi set thu thêm <b>${vnd(up1)}</b>${gap>tran?', cao hơn cả giá niêm yết':''}${mg>0?`, hoặc bán thêm <b>${Math.ceil(gap/mg)} set</b>`:''}.</span></p>`:''}</div>`;
+}
+const nsThuCard=(c,N)=>{const mx=nstMax(N),v=Math.min(S.nst||0,mx);return `<section class="cd"><div class="hd"><h3>Nếu tiền hàng tăng thì sao</h3><span class="xs">thử ở đây không đổi số thật</span></div>
+  <div class="rg"><div><label for="nst">Tiền hàng tăng thêm</label><output id="nst-o" for="nst">${v?tr(v):'0đ'}</output></div><input type="range" id="nst" data-nst min="0" max="${mx}" step="100000" value="${v}"></div>
+  <div id="nst-r" class="col" style="gap:12px">${nsThu(c,N)}</div>
+  <button type="button" class="b b--g" style="align-self:flex-start" ${cd('sub','ke-hoach')}>Đổi số set, giá bán ở Kế hoạch</button></section>`};
+// Ngân hàng ít hơn sổ là có khoản đã trả mà chưa ghi: nhắc ngay ở đây, vì dự phòng đang tính theo sổ
+function nsBank(c){const d=bankLech(c),cg=sum(chuaGhi(c),o=>o.v);if(!(d<=-1000))return '';
+  return al({k:'kim',i:I.alert,t:`Ngân hàng đang ít hơn sổ ${vnd(-d)}`,s:`Có khoản đã trả từ tài khoản mà chưa ghi${cg>=1?`, trong đó ${vnd(cg)} đã nhập ở Hàng và kho`:''}. Nếu là tiền trả cho hàng đã đặt thì ngân sách giữ nguyên, nếu là khoản mới thì dự phòng giảm đúng bằng số đó.`,go:['Mở Tiền còn lại','data-tab="chi"']})}
+function rNgan(c){
+  const N=ngan(c);if(!N)return needPlan(c);
+  const live=c.status!=='settled',[k,t,sub]=nsLoi(N);
+  return `<section class="cd hero"><span class="hero__ic" style="background:${k==='la'?'var(--la)':k==='kim'?'var(--kim-d)':'var(--do)'}">${P(k==='la'?I.check:I.alert,28)}</span><div class="hero__t"><h2 style="font-size:22px">${t}</h2><p class="s">${sub} ${laiCap(N)}: ${tr(N.profit)}, ${nsLech(N)}.</p></div>
+    ${live?`<div class="hero__b">${N.short||N.q.cut?`<button type="button" class="b b--do" ${cd('xinvon')}>Xin thêm vốn</button>`:''}<button type="button" class="b b--o" ${cd('sub','ke-hoach')}>Điều chỉnh kế hoạch</button></div>`:''}</section>
+  ${nsTiles(N)}${live?nsBank(c):''}
+  <div class="g2"><div class="col">${nsBang(c,N)}</div><div class="col">${nsLai(N,track(c))}${live&&!N.ended?nsThuCard(c,N):''}${nsSets(c,N)}</div></div>`;
+}
+// Bốn ô ở tab Chi phí: đã chi bao nhiêu trên hạn mức, còn chi được bao nhiêu
+function nsChi(c){const N=ngan(c);if(!N)return '';const {g,q,s,o,r}=N,E=D().expenses.filter(e=>e.campaign_id===c.id),by=k=>sum(E.filter(e=>e.cat===k),e=>e.amount),vp=s.paid+o.paid,vl=s.lim+o.lim,vo=s.over+o.over;
+  return `<div class="k4">${tile('Tiền hàng',tr(g.paid)+of(tr(g.lim)),`nhập hàng ${tr(by('nhap'))}, bao bì ${tr(by('baobi'))} · còn phải chi ${tr(g.rest)}${g.over>0?`, <span class="neg" style="font-weight:700">cả mùa vượt ${tr(g.over)}</span>`:''}`,g.over>0?(q.cut||N.short?'do':'kim'):'',bar2(g.paid,g.rest,Math.max(g.fc,g.lim),NSC.hang))}
+    ${tile('Quảng cáo',tr(q.paid)+of(tr(q.lim)),q.cut?`chỉ còn chi được ${tr(q.left)}, mất ${tr(q.cut)} cho tiền hàng`:`còn chi được ${tr(q.left)}`,q.cut?'do':'',bar2(q.paid,q.left,Math.max(q.want,1),NSC.qc))}
+    ${tile(o.paid?'Vận chuyển, khác':vcOf(N),tr(vp)+of(tr(vl)),vo>0?`vượt ${tr(vo)}, lấy từ dự phòng`:`còn ${tr(Math.max(0,s.fc+o.fc-vp))}`,vo>0?'kim':'',bar2(vp,Math.max(0,s.fc+o.fc-vp),Math.max(s.fc+o.fc,vl,1),NSC.vc))}
+    ${tile('Dự phòng còn',tr(r.left)+of(tr(r.lim)),N.short?`thiếu ${tr(N.short)} vốn`:r.left<r.lim||duoiDp(N)?'nên giữ từ '+tr(resOf(N)):'chưa dùng tới',N.short||!r.left?'do':r.left<r.lim||duoiDp(N)?'kim':'',bar2(r.left,0,Math.max(r.lim,r.left,1),NSC.dp))}</div>`}
+// Dải gọn cho Hàng và kho, Tổng quan: cùng câu kết luận, cùng số với mục Ngân sách
+function nsDai(c,ex,hep){
+  const N=ngan(c);if(!N)return '';const [k,t,sub]=nsLoi(N),{g,q,r,s,o}=N,it=(a,n,v,l)=>`<span>${nsDot(a)}${n} <b class="num">${tr(v)}</b> / ${tr(l)}</span>`,tt=`<h3 class="${k==='do'?'neg':k==='kim'?'warn':''}">${t}</h3><p class="s">${sub}</p>`;
+  const lai=`<div class="nsp"><span class="xs">${laiCap(N)}</span><b class="num ${N.profit<0?'neg':'pos'}">${tr(N.profit)}</b><span class="xs">${nsLech(N)}</span></div>`,mo=k=>`<button type="button" class="b ${k}" ${cd('sub','ngan-sach')}>Mở Ngân sách</button>`;
+  return `<section class="cd${hep?'':' nsx'}"${ex||''}>${hep?`<div>${tt}</div>`:`<div class="nsx__h"><div class="grow">${tt}</div>${lai}${mo('b--o b--sm')}</div>`}
+    ${nsBar(nsNow(N),'Vốn đang chia',hep)}
+    <div class="leg leg--2">${it('hang','Tiền hàng',g.fc,g.lim)}${it('dp','Dự phòng còn',r.left,N.base.dp)}${it('qc','Quảng cáo',q.can,q.lim)}${it('vc',vcOf(N),s.fc+o.fc,s.lim+o.lim)}</div>
+    ${hep?`<div class="sum sum--la"><span>${laiCap(N)}<span class="xs" style="display:block">${nsLech(N)}</span></span><b>${tr(N.profit)}</b></div>${mo('b--g').replace('class="b','style="align-self:flex-start" class="b')}`:''}</section>`;
+}
+// Câu cho hộp Sau khi lưu: khoản này làm ngân sách và lãi đổi ra sao. a như ngan()
+function nsSau(c,a){
+  const A=ngan(c),M=A&&ngan(c,a);if(!M)return '';
+  const dl=M.profit-A.profit,z=v=>Math.abs(v)<1,L=[],vu=(n,x)=>x>0?`${n} vượt hạn mức ${tr(x)}`:`${n} vẫn trong hạn mức`;
+  if(a.g&&!z(a.g))L.push(`tiền hàng cả mùa ${a.g>0?'tăng':'giảm'} ${vnd(Math.abs(a.g))}, `+vu('',M.g.over).trim());
+  if(a.q&&!z(a.q))L.push(`quảng cáo đã chi ${tr(M.q.paid)}, `+(M.q.over?`vượt kế hoạch ${tr(M.q.over)}`:`còn chi được ${tr(M.q.left)}`));
+  if(a.v&&!z(a.v))L.push(`vận chuyển đã chi ${tr(M.s.paid)} trên ${tr(M.s.lim)}`);
+  if(a.k&&!z(a.k))L.push(M.o.lim?`nội dung, khoản khác đã chi ${tr(M.o.paid)} trên ${tr(M.o.lim)}`:'khoản khác không có trong kế hoạch nên lấy từ dự phòng');
+  const dp=!M.r.left?'Dự phòng đã hết':`Dự phòng ${z(M.r.left-A.r.left)?'vẫn':'còn'} ${tr(M.r.left)}`,qc=M.short?`<b class="neg">thiếu ${tr(M.short)} vốn</b>`:M.q.cut?`<b class="neg">quảng cáo chỉ còn ${tr(M.q.can)} trên ${tr(M.q.want)}</b>`:a.q?'':'quảng cáo vẫn đủ '+tr(M.q.want);
+  if(!L.length)return `<b>Ngân sách:</b> không đổi, khoản này đã nằm trong tiền hàng cả mùa. ${[dp,qc].filter(Boolean).join(', ')}, lãi ${tr(M.profit)}.`;
+  return `<b>Ngân sách:</b> ${L.join('; ')}. ${[dp,qc].filter(Boolean).join(', ')}. ${laiCap(M)} ${z(dl)?`không đổi, ${tr(M.profit)}`:`${dl<0?'giảm':'tăng'} ${vnd(Math.abs(dl))}, còn ${tr(M.profit)}`}.`;
+}
+// Đang giữ tay trên thanh thử thì lượt tự cập nhật 20 giây chờ thả tay mới vẽ lại
+let nstOn=false;
+['pointerdown','pointerup','pointercancel'].forEach(k=>document.addEventListener(k,e=>{if(k!=='pointerdown')nstOn=false;else if(e.target&&e.target.id==='nst')nstOn=true},true));
+function nstInput(c,el){S.nst=+el.value;const N=ngan(c),o=document.getElementById('nst-o'),r=document.getElementById('nst-r');if(o)o.textContent=S.nst?tr(S.nst):'0đ';if(r)r.innerHTML=nsThu(c,N)}
 
 /* ---------------- Hàng và kho ---------------- */
 // Trạng thái một món ở Hàng và kho
@@ -373,9 +574,9 @@ function rStock(c){
   const M=mats(c),live=c.status!=='settled',kv=kvOn();
   const adds=live?`<button type="button" class="b b--do" ${cd('mat')}>${P(I.plus,16)}Thêm món</button>${kv?`<button type="button" class="b b--o" ${cd('grp')}>${P(I.plus,16)}Thêm nhóm</button>`:''}`:'';
   if(!M.length)return `<section class="cd"><h3>Chưa có món nào</h3><p class="s">Thêm từng món trong phần quà, chia theo nhóm như mứt, giỏ và hộp, giấy gói, dây và tem.</p>${live?`<div class="acts">${adds}</div>`:''}</section>`;
-  const x=stock(c),p=plan(c),G=kv?groups(c):[],view=S.kv==='kho'?'kho':'mua',wu=sum(x.wait,o=>o.qty),mut=M.filter(m=>m.kind==='mut'),hu=mut.length?sum(mut,m=>m.price)/mut.length:0;
+  const x=stock(c),p=planMua(c),G=kv?groups(c):[],view=S.kv==='kho'?'kho':'mua',wu=sum(x.wait,o=>o.qty),mut=M.filter(m=>m.kind==='mut'),hu=mut.length?sum(mut,m=>m.price)/mut.length:0;
   const only=p?p.sets.map(s=>[short(name(c,s.code)),x.max[s.code]]).filter(a=>a[1]<x.can):[];
-  const rest=sum(x.rows,r=>r.rest),spent=sum(x.rows,r=>r.spent),noexp=sum(x.rows,r=>r.noexp),chua=sum(chuaGhi(c),o=>o.v),nbuy=sum(x.rows,r=>mvStat(r.m).buys.length),due=sum(x.rows,r=>r.due),nord=sum(x.rows,r=>mvStat(r.m).ords.length),ndep=sum(x.rows,r=>mvStat(r.m).ords.filter(o=>+(o.deposit||0)>0).length),dep=sum(x.rows,r=>mvStat(r.m).dep),P0=p?sum(p.sets,s=>(s.target||0)+(s.gift||0)):0;
+  const rest=sum(x.rows,r=>r.rest),spent=sum(x.rows,r=>r.spent),leV=sum(chiLe(c),e=>e.amount),noexp=sum(x.rows,r=>r.noexp),chua=sum(chuaGhi(c),o=>o.v),nbuy=sum(x.rows,r=>mvStat(r.m).buys.length),due=sum(x.rows,r=>r.due),nord=sum(x.rows,r=>mvStat(r.m).ords.length),ndep=sum(x.rows,r=>mvStat(r.m).ords.filter(o=>+(o.deposit||0)>0).length),dep=sum(x.rows,r=>mvStat(r.m).dep),P0=p?sum(p.sets,s=>(s.target||0)+(s.gift||0)):0;
   const miss=r=>r.ex>1e-6&&!r.cp&&!mvStat(r.m).nhap,nmiss=x.rows.filter(miss).length,nlack=x.rows.filter(r=>r.lack>0).length;
   // Hũ mứt có sẵn trừ dần vào số hũ của các đợt, từ đợt đầu
   let jarCo=p?sum(mut,m=>Math.min(opn(m),qtyOf(m,p))):0;
@@ -431,11 +632,11 @@ function rStock(c){
   const segV=`<div class="seg seg--kv" role="group" aria-label="Cách xem" style="margin-left:auto">${[['mua','Mua hàng'],['kho','Tồn kho']].map(([k,t])=>`<button type="button" ${cd('kv')} data-v="${k}" aria-pressed="${view===k}">${t}</button>`).join('')}</div>`;
   const acts=live?`<div class="acts acts--kho"><button type="button" class="b b--do" ${cd('mat')}>${P(I.plus,16)}Thêm món</button>${kv?`<button type="button" class="b b--o" ${cd('buy')}>Ghi lần mua</button>`:`<button type="button" class="b b--o" ${cd('recv')}>Nhận hàng</button>`}${coOn()?`<button type="button" class="b b--o" ${cd('co')}>Đếm hàng có sẵn</button>`:''}<button type="button" class="b b--o" ${cd('loss')}>Ghi hao hụt, set biếu</button>${kv?`<button type="button" class="b b--g" ${cd('grp')}>${P(I.plus,16)}Thêm nhóm</button>`:''}${segV}</div>`:`<div class="acts">${segV}</div>`;
   const kx=act?' data-kx hidden':' data-kx';
-  const tilesM=`<div class="k4"${kx}>${tile('Tiền hàng cả mùa',vnd(spent+rest),'đã chi '+vnd(spent)+' + dự kiến còn '+vnd(rest))}${tile('Đã chi thật',vnd(spent),(nbuy?nbuy+' lần mua':'chưa ghi lần mua nào')+(nord?dep?' · cọc '+tr(dep)+' cho '+(ndep<nord?ndep+' trên '+nord:nord)+' đơn đặt':' · '+nord+' đơn đặt chưa cọc':'')+(chua?' · <span class="neg" style="font-weight:700">'+vnd(chua)+' chưa ghi vào Chi phí</span>':noexp?' · '+noexp+' lần chưa ghi chi':nbuy||nord?' · đều đã ghi chi':''),noexp?'kim':'')}${tile('Dự kiến còn phải chi',vnd(rest),(due>=1?'còn trả '+tr(due)+' cho hàng đã đặt · ':'')+(p?nlack+' món chưa đủ cho '+P0+' phần'+(x.saved?', hàng có sẵn bớt '+tr(x.saved):''):'chưa có kế hoạch'))}${tile('Chưa có giá',nmiss+' món',nmiss?'cost mỗi phần còn thiếu phần này':'món nào cũng đã có giá',nmiss?'kim':'')}</div>`;
+  const tilesM=`<div class="k4"${kx}>${tile('Tiền hàng cả mùa',vnd(spent+rest+leV),'đã chi '+vnd(spent)+' + dự kiến còn '+vnd(rest)+(leV>=1?' + '+vnd(leV)+' chi chưa gắn món':''))}${tile('Đã chi thật',vnd(spent),(nbuy?nbuy+' lần mua':'chưa ghi lần mua nào')+(nord?dep?' · cọc '+tr(dep)+' cho '+(ndep<nord?ndep+' trên '+nord:nord)+' đơn đặt':' · '+nord+' đơn đặt chưa cọc':'')+(chua?' · <span class="neg" style="font-weight:700">'+vnd(chua)+' chưa ghi vào Chi phí</span>':noexp?' · '+noexp+' lần chưa ghi chi':nbuy||nord?' · đều đã ghi chi':''),noexp?'kim':'')}${tile('Dự kiến còn phải chi',vnd(rest),(due>=1?'còn trả '+tr(due)+' cho hàng đã đặt · ':'')+(p?nlack+' món chưa đủ cho '+P0+' phần'+(x.saved?', hàng có sẵn bớt '+tr(x.saved):''):'chưa có kế hoạch'))}${tile('Chưa có giá',nmiss+' món',nmiss?'cost mỗi phần còn thiếu phần này':'món nào cũng đã có giá',nmiss?'kim':'')}</div>`;
   const tilesK=`<div class="k4"${kx}>${tile('Gói thêm được ngay',x.can+' set',x.any?(x.stuck?'kẹt ở '+esc(x.stuck.toLowerCase()):'')+(only.length?', riêng '+only.map(a=>a[0]+' tối đa '+a[1]).join(', '):''):'chưa có hàng trong kho',x.any&&x.can<25?'kim':'')}${tile('Hàng còn trong kho',tr(x.value),'tính theo giá mua')}${tile('Đơn chờ gói',x.wait.length+' đơn',x.wait.length?wu+' set':'không có đơn chờ')}${tile('Đã mua thật',tr(spent),nbuy?nbuy+' lần mua':'chưa ghi lần mua nào')}</div>`;
   const read=`<div class="box box--be"${kx}><span class="xs"><b>Đọc bảng:</b> Đã mua là tiền thật, chỉ cộng từ các lần mua (nút + ở cuối dòng), gồm cả phát sinh như ship. Hàng đã đặt cọc mà chưa về thì không còn tính vào Còn thiếu, cọc là tiền đã chi. Còn thiếu là phần chưa mua, tính theo giá mua gần nhất, chưa mua thì theo giá dự kiến. Có sẵn là hàng còn từ trước, chỉ bớt số phải mua. ${live?'Bấm tên món để mở hồ sơ món.':''}</span></div>`;
   const none=`<section class="cd" data-knone${act&&!nhit?'':' hidden'}><p class="s" data-knt>${kNone(kq,kf)}</p></section>`;
-  const body=(view==='mua'?tilesM+read+(G.length?blocks:[{g:null,L:x.rows}]).map(grpM).join(''):tilesK+khoT)+none;
+  const body=(view==='mua'?tilesM+nsDai(c,kx)+read+(G.length?blocks:[{g:null,L:x.rows}]).map(grpM).join(''):tilesK+khoT)+none;
   // Hàng đã đặt cọc, chờ về: nhận hàng thì trả phần còn lại, ghi phát sinh
   const OR=D().stock_moves.filter(y=>y.campaign_id===c.id&&y.kind==='nhap'&&y.status==='dat').sort((a,b)=>a.on_date.localeCompare(b.on_date)||a.id-b.id);
   const ordCard=OR.length?card('Hàng đặt, chờ về',`${OR.length} đơn · cọc ${tr(sum(OR,y=>+(y.deposit||0)))}`,`<div class="lst">${OR.map(y=>{const mm=D().materials.find(z=>z.id===y.material_id),u=mm?esc(unitOf(mm)):'',dueY=y.amount!=null?Math.max(0,+y.amount-(+(y.deposit||0))):null;
@@ -591,7 +792,7 @@ function costTxt(c,r,p){const m=r.m,s=mvStat(m),u=esc(unitOf(m)),k=kcost(c,r,p);
 function itemSheet(c,id){
   const m=D().materials.find(x=>x.id===id);if(!m)return;
   const x=stock(c),r=x.rows.find(y=>y.m.id===id);if(!r)return matSheet(c,id);
-  const p=plan(c),s=mvStat(m),u=esc(unitOf(m)),lp=lastPrice(m),g=(D().groups||[]).find(y=>y.id===m.group_id),live=c.status!=='settled',st=kst(r),ct=costTxt(c,r,p);
+  const p=planMua(c),s=mvStat(m),u=esc(unitOf(m)),lp=lastPrice(m),g=(D().groups||[]).find(y=>y.id===m.group_id),live=c.status!=='settled',st=kst(r),ct=costTxt(c,r,p);
   const B=[...s.ords,...s.buys].sort((a,b)=>(a.status==='dat')===(b.status==='dat')?b.on_date.localeCompare(a.on_date)||b.id-a.id:a.status==='dat'?-1:1),O=s.ords.slice().sort((a,b)=>a.on_date.localeCompare(b.on_date)||a.id-b.id);
   const k1=(c.sets||[]).find(z=>+(m.bom||{})[z.code]>0),N=m.bom_mode==='cover'&&k1?fq(nN(1/+m.bom[k1.code])):'';
   const stat=(l,v,sub)=>`<div class="ist"><span>${l}</span><b>${v}</b><small>${sub}</small></div>`;
@@ -667,7 +868,7 @@ function matSheet(c,id,tpl,o){
       const perOf=()=>{const per={};if(md()==='cover'){const n=pq(ci.value);onS().forEach(k=>per[k]=n>0?1/n:0)}else QS.forEach(i=>{const v=pq(i.value);per[i.name.slice(2)]=v>0?v:0});return per};
       const relab=()=>{const u=uv();el.querySelectorAll('[data-lab]').forEach(x=>x.innerHTML=lab(u));el.querySelectorAll('[data-un]').forEach(x=>x.textContent='mỗi '+u);['[data-u1]','[data-u2]','[data-u3]'].forEach(q=>{const t=el.querySelector(q);if(t)t.textContent=u});pv()};
       // Xem trước: cả mùa cần bao nhiêu, còn mua bao nhiêu, mỗi phần tốn bao nhiêu (cùng cách tính với Giá cost)
-      const pv=()=>{const box=el.querySelector('[data-pv]');if(!box)return;const p=plan(c),u=uv(),cov=md()==='cover',per=perOf(),stt=nk?stv():'edit';
+      const pv=()=>{const box=el.querySelector('[data-pv]');if(!box)return;const p=planMua(c),u=uv(),cov=md()==='cover',per=perOf(),stt=nk?stv():'edit';
         let co=opn(m),nh=s0.nhap,am=s0.amt,noa=s0.noamt,hao=s0.hao,pr=lp0!=null?lp0:(money(val('price'))||0),lead='',tail='';
         if(!kv){co=pq(val('opening'))||0;pr=money(val('price'))||0}
         if(stt==='chua'){co=0;nh=0;am=0;noa=0;hao=0;pr=money(val('price'))||0;lead='Thêm món, chưa có lần mua nào. '}
@@ -725,7 +926,7 @@ function matSheet(c,id,tpl,o){
 }
 // Hàng có sẵn: đếm hàng còn trong kho trước khi mua, ghi nhiều món một lần
 function coSheet(c,ids,after){
-  const pre=ids&&ids.length?new Set(ids):null,M=mats(c).filter(m=>!pre||pre.has(m.id)),p=plan(c);if(!M.length)return matSheet(c,null);
+  const pre=ids&&ids.length?new Set(ids):null,M=mats(c).filter(m=>!pre||pre.has(m.id)),p=planMua(c);if(!M.length)return matSheet(c,null);
   openSheet({key:'co'+(pre?'-'+[...pre].join('-'):''),title:pre&&M.length===1?'Đếm hàng có sẵn · '+esc(M[0].name):'Hàng có sẵn',sub:'Hàng còn từ trước, đã trả tiền. Số này trừ vào số cần mua, giá cost tính lại ngay',
     body:`<div class="fl"><span>Món <small>số có sẵn</small></span><div class="lst">${M.map(m=>`<div class="csr" style="grid-template-columns:minmax(0,1fr) 112px"><span style="font-size:14px"><b style="display:block">${esc(m.name)}</b><span class="xs">cần cả mùa ${fq(needOf(m,p))} ${esc(unitOf(m))}${m.track?'':' · không theo dõi kho'}</span></span><input class="in" data-co="${m.id}" inputmode="decimal" placeholder="0" value="${opn(m)?fq(opn(m)):''}" aria-label="Có sẵn ${esc(m.name)}"></div>`).join('')}</div></div>
       <p class="xs">Hàng mua trong mùa này ghi ở Mua hàng, không ghi ở đây.</p>`,
@@ -737,14 +938,15 @@ function coSheet(c,ids,after){
 }
 // Ghi lần mua một món (bản vẽ 21/12/2026, thêm đặt cọc): hàng đã về hay mới đặt cọc, phát sinh, khoản chi, sau khi lưu số nào đổi
 function buyOne(c,r,o){
-  const m=r.m,p=plan(c),s=mvStat(m),u=esc(unitOf(m)),qt=qtyOf(m,p),co=r.co,st=MEAS.includes(unitOf(m).toLowerCase())?0.1:1;
+  const m=r.m,p=planMua(c),s=mvStat(m),u=esc(unitOf(m)),qt=qtyOf(m,p),co=r.co,st=MEAS.includes(unitOf(m).toLowerCase())?0.1:1;
   const k1=(c.sets||[]).find(z=>+(m.bom||{})[z.code]>0),q1=k1?+m.bom[k1.code]:0,cov=m.bom_mode==='cover'&&q1>0,N=cov?nN(1/q1):0;
   const B=s.buys.slice().sort((a,b)=>a.on_date.localeCompare(b.on_date)||a.id-b.id),rv0=s.amt+s.noamt*r.cp,lbd=s.lb?s.lb.on_date:'';
   const ctx=(B.length?`<b>Đã mua trước đó:</b> ${fq(s.nhap)} ${u}, ${vnd(Math.round(rv0))} (${B.map(b=>fd(b.on_date).slice(0,5)).join(', ')}).`:'<b>Chưa mua lần nào.</b>')+(s.dat?` Đang đặt ${fq(s.dat)} ${u}, cọc ${vnd(s.dep)}, chờ hàng về.`:'');
   // Tiền hàng cả mùa và cost mỗi phần nếu thêm lần này (cùng cách tính với Giá cost)
   const sim=(md,q,a,x,dp,d)=>{const cp=a>0&&q>0&&(d>=lbd)?Math.round(a/q):r.cp;let nh=s.nhap,am=s.amt,noa=s.noamt,dt=s.dat,dv=s.datv,dno=s.datno,de=s.dep;
     if(md==='dat'){dt+=q;if(a>0)dv+=a;else dno+=q;de+=dp}else{nh+=q;am+=(a>0?a:0)+x;if(!(a>0))noa+=q}
-    const rest=Math.max(0,qt-co-nh-dt+s.hao),g=am+noa*cp+dv+dno*cp+rest*cp;return {nh,dt,g,rest,cp,rv:am+noa*cp,eff:qt>0?g/qt:cp}};
+    const rest=Math.max(0,qt-co-nh-dt+s.hao),g=am+noa*cp+dv+dno*cp+rest*cp;return {nh,dt,g,rest,cp,rv:am+noa*cp,eff:qt>0?g/qt:cp,
+      doi:monDoi(m,p,md==='dat'?{dat:q,datv:a>0?a:0,datno:a>0?0:q,dep:dp,cp}:{nhap:q,amt:(a>0?a:0)+x,noamt:a>0?0:q,cp})}};
   const k0=kcost(c,r,p),c0=k0?k0.v:null,M0=o&&o.mode==='dat'?'dat':'nhan';
   openSheet({key:'buy-'+m.id,title:'Ghi lần mua',sub:esc(m.name)+' · đơn vị '+u+(cov?' · 1 '+u+' gói '+fq(N)+' phần':''),
     body:`${o.msg?`<div class="note note--do"><span>${P(I.alert,18)}</span><span>${esc(o.msg)}</span></div>`:''}
@@ -783,7 +985,7 @@ function buyOne(c,r,o){
         if(dat)L.push(`<span>${mode()==='none'?'Không tạo khoản chi cho tiền cọc.':dp>0?`Chi phí thêm khoản "Cọc mua ${esc(m.name)} · ${fq(q)} ${u}" ${vnd(dp)}, ${pd}.`:'Nhập tiền cọc để ghi chi.'}</span>`);
         else L.push(`<span>${mode()==='none'?'Không tạo khoản chi. Đối soát sẽ nhắc nếu lần mua này cần có chi.':a>0?`Chi phí thêm khoản "Mua ${esc(m.name)} · ${fq(q)} ${u}" ${vnd(a+(x||0))}${x>0?' (gồm phát sinh '+vnd(x)+')':''}, ${pd}.`:'Nhập tiền hàng để ghi chi.'}</span>`);
         const top=up(qt,st);if(co+X.nh+X.dt-s.hao>top+1e-6)L.push(`<span class="neg">${dat?'Đặt và mua':'Đã mua'} ${fq(X.nh+X.dt)} ${u}, nhiều hơn định mức ${fq(Math.max(0,top-co))} ${u}.${cov?` Nếu vì 1 ${u} không gói đủ ${fq(N)} phần, sửa định mức để mùa sau tính đúng.`:' Phần dư vẫn tính vào cost mùa này.'}</span>`);
-        af.innerHTML=L.join('');chk(mode()==='new'?(dat?(dp>0?dp:0):(a>0?a+(x||0):0)):0)};
+        if(p)L.push(`<span>${nsSau(c,{g:X.doi})}</span>`);af.innerHTML=L.join('');chk(mode()==='new'?(dat?(dp>0?dp:0):(a>0?a+(x||0):0)):0)};
       // 2B: chi chiến dịch đã nối trả từ TK KINH DOANH LÀNH, chỉ được Đã trả khi còn đủ vốn
       const chk=t=>{const w=el.querySelector('[data-capwarn]'),pb=el.querySelector('[data-seg="paid"] [data-v="1"]'),ub=el.querySelector('[data-seg="paid"] [data-v="0"]'),ask=el.querySelector('[data-askcap]'),sv=el.querySelector('[data-save]'),L0=sv.dataset.l||'Lưu lần mua';
         if(!t||!linked(c)||c.sn_capital==null){need=0;w.innerHTML='';pb.disabled=false;ask.hidden=true;sv.textContent=L0;sv.className='b b--do b--w';return}
@@ -807,11 +1009,11 @@ function buyOne(c,r,o){
 // Nhận hàng đã đặt cọc: trả phần còn lại, ghi phát sinh (ship), hàng vào kho
 function recvOne(c,id,o){
   o=o||{};const y=D().stock_moves.find(z=>z.id===id);if(!y||y.status!=='dat')return;const m=D().materials.find(z=>z.id===y.material_id);if(!m)return;
-  const x=stock(c),r=x.rows.find(z=>z.m.id===m.id),p=plan(c),s=mvStat(m),u=esc(unitOf(m)),dep=+(y.deposit||0),tot=y.amount!=null?+y.amount:null,de=y.deposit_expense_id?D().expenses.find(z=>z.id===y.deposit_expense_id):null,cq=de?0:dep;
+  const x=stock(c),r=x.rows.find(z=>z.m.id===m.id),p=planMua(c),s=mvStat(m),u=esc(unitOf(m)),dep=+(y.deposit||0),tot=y.amount!=null?+y.amount:null,de=y.deposit_expense_id?D().expenses.find(z=>z.id===y.deposit_expense_id):null,cq=de?0:dep;
   const cp0=r?r.cp:curPrice(m),co=r?r.co:opn(m),qt=qtyOf(m,p),lbd=s.lb?s.lb.on_date:'',k1=(c.sets||[]).find(z=>+(m.bom||{})[z.code]>0),q1=k1?+m.bom[k1.code]:0,cov=m.bom_mode==='cover'&&q1>0;
   const k0=r?kcost(c,r,p):null,c0=k0?k0.v:null;
   const sim=(q,rest,xt,d)=>{const a=dep+rest,cp=a>0&&q>0&&d>=lbd?Math.round(a/q):cp0,nh=s.nhap+q,am=s.amt+a+xt,dt=s.dat-(+y.qty),dv=s.datv-(tot||0),dno=s.datno-(tot==null?+y.qty:0),rst=Math.max(0,qt-co-nh-dt+s.hao),g=am+s.noamt*cp+dv+dno*cp+rst*cp;
-    return {nh,g,eff:qt>0?g/qt:cp,rv:am+s.noamt*cp,rst}};
+    return {nh,g,eff:qt>0?g/qt:cp,rv:am+s.noamt*cp,rst,doi:monDoi(m,p,{nhap:q,amt:a+xt,dat:-(+y.qty),datv:-(tot||0),datno:tot==null?-(+y.qty):0,dep:-dep,cp})}};
   openSheet({key:'recv-'+id,title:'Nhận hàng',sub:esc(m.name)+' · đơn vị '+u,
     body:`<div class="note"><span>${P(I.info,18)}</span><span><b>Đặt ${fq(y.qty)} ${u} ngày ${dm(y.on_date)}</b>, cọc ${vnd(dep)}${tot!=null?`, tổng tiền hàng ${vnd(tot)}, còn trả <b>${vnd(Math.max(0,tot-dep))}</b>`:', chưa chốt tổng tiền hàng'}.${dep?(de?' Tiền cọc đã ghi chi.':' <b>Tiền cọc chưa ghi chi</b>, lưu ở đây thì ghi luôn.'):''}</span></div>
       <div class="two two--st"><label class="fl"><span>Số lượng nhận <small>${u}</small></span><input class="in" name="q" inputmode="decimal" value="${fq(y.qty)}" autocomplete="off"></label><label class="fl"><span>Trả thêm lúc nhận <small>ngoài tiền cọc</small></span>${moneyIn('rest',tot!=null?Math.max(0,tot-dep):null,'VD 2,2tr',' data-autofocus')}</label></div>
@@ -834,7 +1036,7 @@ function recvOne(c,id,o){
             :`<span>Mỗi ${u} tính ${vnd(Math.round(X.eff))}, cost mỗi phần ${(c.sets||[]).filter(z=>+(m.bom||{})[z.code]>0).map(z=>short(z.name)+' <b>'+vnd(Math.round(X.eff*+m.bom[z.code]))+'</b>').join(', ')}${pre}.</span>`)}
         if(cq)L.push(`<span>${mode()==='none'?`Tiền cọc ${vnd(cq)} vẫn chưa ghi vào Chi phí.`:`Chi phí thêm khoản "Cọc mua ${esc(m.name)} · ${fq(y.qty)} ${u}" ${vnd(cq)}, đã trả.`}</span>`);
         L.push(`<span>${rest+xt<1?'Không cần khoản chi lúc nhận: đã trả hết qua tiền cọc.':mode()==='none'?'Không tạo khoản chi lúc nhận. Đối soát sẽ nhắc.':`Chi phí thêm khoản "Mua ${esc(m.name)} · ${fq(q)} ${u}" ${vnd(rest+xt)}${xt?' (gồm phát sinh '+vnd(xt)+')':''}, ${segVal(el,'paid')==='1'?'đã trả':'chưa trả'}.`}</span>`);
-        af.innerHTML=L.join('');chk(mode()==='new'?rest+xt+cq:0)};
+        if(p)L.push(`<span>${nsSau(c,{g:X.doi})}</span>`);af.innerHTML=L.join('');chk(mode()==='new'?rest+xt+cq:0)};
       const chk=t=>{const w=el.querySelector('[data-capwarn]'),pb=el.querySelector('[data-seg="paid"] [data-v="1"]'),ub=el.querySelector('[data-seg="paid"] [data-v="0"]'),ask=el.querySelector('[data-askcap]'),sv=el.querySelector('[data-save]');
         if(!t||!linked(c)||c.sn_capital==null){need=0;w.innerHTML='';pb.disabled=false;ask.hidden=true;sv.textContent='Lưu, nhập kho';sv.className='b b--do b--w';return}
         const left=capLeft(c);need=t>left+1000?t-Math.max(0,left):0;
@@ -879,7 +1081,8 @@ function buySheet(c,ids,o){
         const af=el.querySelector('[data-after]'),pd=!ex&&segVal(el,'paid')==='1';
         af.textContent=!R.length?'Điền số lượng và thành tiền ở món đã mua.':ex?`Tổng ${vnd(t)} so với khoản chi ${vnd(ex.amount)}${Math.abs(t-ex.amount)>=1?', lệch '+vnd(Math.abs(t-ex.amount)):', khớp'}. Kho cộng số về, khoản chi gắn với ${R.length} món.`
           :mode()==='new'?`Kho cộng số về ${R.length} món. Tạo ${R.length} khoản chi ${pd?'đã trả':'chưa trả'}, tổng ${vnd(t)}, tên dạng "Mua <món> · <số> <đơn vị>". Giá mua gần nhất của món lấy theo lần mua này.`
-          :`Chỉ cộng vào kho, không tạo khoản chi. Phần Đối soát sẽ nhắc nếu lần mua chưa có chi.`;chk(t)};
+          :`Chỉ cộng vào kho, không tạo khoản chi. Phần Đối soát sẽ nhắc nếu lần mua chưa có chi.`;
+        const P1=planMua(c),ds=ex?ex.cat==='nhap'||ex.cat==='baobi'?-t:0:0;if(P1&&R.some(r=>r.q>0))af.insertAdjacentHTML('beforeend',`<span style="display:block;margin-top:6px">${nsSau(c,{g:ds+sum(R.filter(r=>r.q>0),r=>{const m=D().materials.find(y=>y.id===r.id);return m?monDoi(m,P1,{nhap:r.q,amt:r.a>0?r.a:0,noamt:r.a>0?0:r.q,cp:r.a>0?Math.round(r.a/r.q):null}):0})})}</span>`);chk(t)};
       // 2B: chi chiến dịch đã nối trả từ TK KINH DOANH LÀNH, chỉ được Đã trả khi còn đủ vốn (giống Ghi chi)
       const chk=t=>{const w=el.querySelector('[data-capwarn]');if(!w||mode()!=='new'||!linked(c)||c.sn_capital==null){need=0;if(w)w.innerHTML='';return}
         const left=capLeft(c),pb=el.querySelector('[data-seg="paid"] [data-v="1"]'),ub=el.querySelector('[data-seg="paid"] [data-v="0"]'),ask=el.querySelector('[data-askcap]'),sv=el.querySelector('[data-save]');
@@ -915,22 +1118,27 @@ function mvSheet(c,id){
         :'<label class="fl" data-paidf><span>Nơi mua <small>tuỳ chọn</small></span><input class="in" name="vendor" autocomplete="off"></label>'}
       <div data-capwarn style="display:contents"></div>
       <div class="box box--be"><span class="cap">Sau khi lưu</span><span class="xs" data-after></span></div>`;
+  const nsBox=plan(c)&&x?'<p class="xs" data-nsl></p>':'';
   const body=!buy?`<p class="xs">${m.kind==='nhap'?'Số về kho.':m.kind==='hao'?'Đã trừ khỏi kho vì hỏng, mất.':'Đã trừ khỏi kho cho set biếu.'}${m.note?' '+esc(m.note):''}</p>`
     :dat?`<div class="note"><span>${P(I.info,18)}</span><span>Hàng chưa về, chưa vào kho. Hàng về thì bấm <b>Nhận hàng</b> để trả phần còn lại và ghi phát sinh.</span></div>
       <div class="two two--st"><label class="fl"><span>Số lượng đặt <small>${esc(u)}</small></span><input class="in" name="q" inputmode="decimal" value="${fq(m.qty)}"></label><label class="fl"><span>Tổng tiền hàng <small>tuỳ chọn</small></span>${moneyIn('a',m.amount==null?null:+m.amount,'VD 2,7tr')}</label></div>
       <div class="two"><label class="fl"><span>Tiền cọc</span>${moneyIn('dep',dp||null,'VD 500k')}</label><label class="fl"><span>Ngày đặt</span><input class="in" type="date" name="d" value="${esc(m.on_date)}" max="${today()}"></label></div>
       <label class="fl"><span>Ghi chú</span><input class="in" name="note" value="${esc(m.note||'')}" autocomplete="off"></label>
-      ${de?expBox(de,true):exForm}`
+      ${de?expBox(de,true):exForm}${nsBox}`
     :`<div class="two two--st"><label class="fl"><span>Số lượng <small>${esc(u)}</small></span><input class="in" name="q" inputmode="decimal" value="${fq(m.qty)}"></label><label class="fl"><span>Tiền hàng <small>${dp?'gồm cọc '+vnd(dp):''}</small></span>${moneyIn('a',m.amount==null?null:+m.amount,'VD 200k')}</label></div>
       <div class="two"><label class="fl"><span>Phát sinh <small>ship, bốc xếp…</small></span>${moneyIn('x',m.extra==null?null:+m.extra,'VD 30k')}</label><label class="fl"><span>Ngày mua</span><input class="in" type="date" name="d" value="${esc(m.on_date)}" max="${today()}"></label></div>
       <label class="fl"><span>Ghi chú</span><input class="in" name="note" value="${esc(m.note||'')}" autocomplete="off"></label>
-      ${de?expBox(de,true):''}${e?expBox(e,false):!cho?'<p class="xs">Đã trả hết qua tiền cọc, không cần khoản chi lúc nhận.</p>':''}${cho?exForm:''}`;
+      ${de?expBox(de,true):''}${e?expBox(e,false):!cho?'<p class="xs">Đã trả hết qua tiền cọc, không cần khoản chi lúc nhận.</p>':''}${cho?exForm:''}${nsBox}`;
   openSheet({key:'mv-'+id,title:(dat?'Đơn đặt':TT[m.kind])+' · '+esc(x?x.name:'Món đã xoá'),sub:(dat?'đặt ':'')+dm(m.on_date)+' · '+fq(m.qty)+' '+esc(u)+(dat&&dp?' · cọc '+vnd(dp):''),
     body,
     foot:`<p class="err" role="alert"></p>${dat?(cho?'<button type="button" class="b b--do b--w" data-save>Lưu đơn đặt</button><button type="button" class="b b--o b--w" data-recv>Nhận hàng</button>':'<button type="button" class="b b--do b--w" data-recv>Nhận hàng</button><button type="button" class="b b--o b--w" data-save>Lưu đơn đặt</button>'):buy?'<button type="button" class="b b--do b--w" data-save>Lưu lần mua</button>':''}<button type="button" class="b b--g b--w" data-del>${dat?'Xoá đơn đặt':'Xoá dòng này'}</button>`,
     bind(el){bindMoney(el);
       const val=()=>{const g=n=>{const i=el.querySelector(`[name=${n}]`);return i?money(i.value):null};return {q:pq(el.querySelector('[name=q]').value),a:g('a'),xt:g('x'),dv:g('dep')}};
-      const upd=()=>{if(!cho)return;const {q,a,xt,dv}=val(),t=kc(a||null,xt||null,dv)||0,md=segVal(el,'ex')==='new',pd=()=>segVal(el,'paid')==='1',ng=el.querySelector('[name=ngay]'),af=el.querySelector('[data-after]'),sb=el.querySelector('[data-save]');
+      // Sửa số tiền, số lượng ở đây thì tiền hàng cả mùa và lãi đổi bao nhiêu
+      const nsl=()=>{const P1=planMua(c),h=el.querySelector('[data-nsl]');if(!h||!P1||!x||x.active===false)return;const {q,a,xt,dv}=val();if(!(q>0)||[a,xt,dv].some(v=>v!=null&&isNaN(v)))return h.innerHTML='';
+        const s0=mvStat(x),cp=s0.lb&&s0.lb.id===m.id&&a>0?Math.round(a/q):curPrice(x),g0=m.amount==null,g1=!(a>0);
+        h.innerHTML=nsSau(c,{g:monDoi(x,P1,dat?{dat:q-(+m.qty),datv:(a||0)-(+m.amount||0),datno:(g1?q:0)-(g0?+m.qty:0),dep:(dv||0)-dp,cp}:{nhap:q-(+m.qty),amt:(a||0)+(xt||0)-(+m.amount||0)-(+m.extra||0),noamt:(g1?q:0)-(g0?+m.qty:0),cp})})};
+      const upd=()=>{nsl();if(!cho)return;const {q,a,xt,dv}=val(),t=kc(a||null,xt||null,dv)||0,md=segVal(el,'ex')==='new',pd=()=>segVal(el,'paid')==='1',ng=el.querySelector('[name=ngay]'),af=el.querySelector('[data-after]'),sb=el.querySelector('[data-save]');
         el.querySelectorAll('[data-paidf]').forEach(f=>f.hidden=!md);capGate(el,c,md?t:0);
         af.innerHTML=!t?(dat?'Chưa nhập tiền cọc nên chỉ lưu đơn đặt.':'Chưa nhập tiền hàng nên chỉ lưu lần mua.')
           :md?e?`Khoản chi "${esc(e.name)}" tăng thêm ${vnd(t)} vì gộp tiền cọc chưa ghi.`:`Chi phí thêm khoản "${dat?'Cọc mua':'Mua'} ${esc(x?x.name:'')} · ${fq(q>0?q:m.qty)} ${esc(u)}" ${vnd(t)}, ${pd()?'đã trả'+(ng&&ng.value?' ngày '+dm(ng.value):''):'chưa trả'}.${soSau(c,t,pd())}`
@@ -1211,7 +1419,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 
 /* ---------------- sự kiện ---------------- */
 let mv=true;
-function goSub(k){S.sub=k;mv=true;if(S.tab!=='chien-dich')K.setTab('chien-dich');else{K.hash();render();window.scrollTo({top:0})}gvTick()}
+function goSub(k){S.sub=k;S.nst=0;mv=true;if(S.tab!=='chien-dich')K.setTab('chien-dich');else{K.hash();render();window.scrollTo({top:0})}gvTick()}
 const gvTick=()=>{const hot=S.tab==='chien-dich'&&(S.sub==='viec'||S.sub==='lich');if(gvOn()&&!GV.run&&Date.now()-GV.at>(GV.moi?0:hot?18000:110000))gvSync(GV.moi?'now':'auto')};
 // Tìm món ở Hàng và kho: lọc tại chỗ, không vẽ lại trang để ô tìm giữ con trỏ
 function kNone(q,f){const t=(KSF.find(x=>x[0]===f)||[])[1];
@@ -1240,6 +1448,8 @@ document.addEventListener('click',async e=>{
   if(a==='kf'){const v=t.dataset.v||'';S.kf=S.kf===v?'':v;return kApply()}
   if(a==='calm'){const v=+t.dataset.v,cur=S.calm||today().slice(0,7);if(!v)S.calm=today().slice(0,7);else{const x=new Date(Date.UTC(+cur.slice(0,4),+cur.slice(5,7)-1+v,1));S.calm=x.toISOString().slice(0,7)}return render()}
   if(!c)return;
+  if(a==='nsg'){S.nsg={...(S.nsg||{}),[id]:!(S.nsg||{})[id]};return render()}
+  if(a==='xinvon'){const N=ngan(c);return K.capSheet(c,{amount:N?N.short+N.q.cut:null,note:N?nsLoi(N)[1]+' '+nsLoi(N)[2]:''})}
   if(a==='item')itemSheet(c,id);else if(a==='mat')matSheet(c,id);else if(a==='matg')matSheet(c,null,{group_id:id||null});else if(a==='grp')grpSheet(c,id);else if(a==='buy')buySheet(c,id!=null?[id]:null);else if(a==='mv')mvSheet(c,id);else if(a==='exlink')buySheet(c,null,{expense:id});else if(a==='co')coSheet(c);else if(a==='jar')jarSheet(c);else if(a==='recv')recvSheet(c);else if(a==='loss')lossSheet(c);else if(a==='recv1')recvOne(c,id);else if(a==='ghichi')ghiChiSheet(c);else if(a==='task')taskSheet(c,id);else if(a==='note')noteSheet(c,id);else if(a==='gv')gvSheet();else if(a==='gvnow')gvSync('now');else if(a==='cday')daySheet(c,t.dataset.day);
   else if(a==='scen'){const d=draft(c),s=d.p.scen[id];d.p.sets.forEach(x=>{if(s.t[x.code]!=null)x.target=s.t[x.code]});['ads','ship','content'].forEach(k=>{if(s[k]!=null)d.p[k]=s[k]});d.hu=d.hu0;d.key=id;d.ask=false;render()}
   else if(a==='ask'){draft(c).ask=true;render()}else if(a==='no'){draft(c).ask=false;render()}else if(a==='undo'){S.pl=null;render()}
@@ -1248,17 +1458,17 @@ document.addEventListener('click',async e=>{
   else if(a==='mvdel'){if(window.confirm('Xoá dòng kho này?'))busy(t,async()=>{try{await save('stock-delete',id,{});toast('Đã xoá')}catch(err){toast(errText(err))}})}
 });
 document.addEventListener('change',async e=>{const t=e.target.closest('[data-cd="tick"]');if(!t)return;taskPut(+t.dataset.id,{status:t.checked?'done':'todo',pos:null})});
-document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.rg){const c=K.camp();if(c)planInput(c,e.target)}});
+document.addEventListener('input',e=>{const t=e.target,c=t.dataset&&(t.dataset.rg||t.id==='nst')?K.camp():null;if(!c)return;if(t.dataset.rg)planInput(c,t);else nstInput(c,t)});
 
 const CT=window.LanhCT?window.LanhCT({...K,IC,KQ,AM,WD,dowOf}):null;
-return {SUBS,al,chuaGhi,subNav,costMini,tier,tierPrice,floor,plan,
-  view(c){return ({'theo-doi':rTrack,'ke-hoach':rPlan,'gia-cost':rCost,kho:rStock,viec:rTasks,lich:rCal,content:CT&&CT.view}[S.sub]||rTrack)(c)},
+return {SUBS,al,chuaGhi,subNav,costMini,tier,tierPrice,floor,plan,ngan,track,mocOf,nsDai,nsCho,nsChi,nsSau,
+  view(c){return ({'theo-doi':rTrack,'ke-hoach':rPlan,'ngan-sach':rNgan,'gia-cost':rCost,kho:rStock,viec:rTasks,lich:rCal,content:CT&&CT.view}[S.sub]||rTrack)(c)},
   moved(){const x=mv;mv=false;return x},
   // Google Calendar: gọi sau mỗi lượt tải số liệu, sau khi lưu việc, và khi vừa nối xong quay về
   tick:()=>gvTick(),push:()=>gvSync('push'),noi(k){if(k==='xong'){GV.moi=true;S.gvm=null}else S.gvm=k},
   // Đang kéo thanh ở Kế hoạch thì lượt tự cập nhật 20 giây không vẽ lại màn hình
   // Đang kéo thẻ hoặc đang gõ thẻ mới ở Lịch việc cũng vậy
-  busy(){const a=document.activeElement;if(dg&&dg.on)return true;if(CT&&S.tab==='chien-dich'&&S.sub==='content')return CT.yen();if(S.tab!=='chien-dich'||!a)return false;return S.sub==='ke-hoach'&&a.dataset&&!!a.dataset.rg||S.sub==='viec'&&!!(a.closest&&a.closest('[data-addform]')&&a.value)},
+  busy(){const a=document.activeElement;if(dg&&dg.on)return true;if(CT&&S.tab==='chien-dich'&&S.sub==='content')return CT.yen();if(S.tab!=='chien-dich'||!a)return false;return S.sub==='ke-hoach'&&a.dataset&&!!a.dataset.rg||S.sub==='ngan-sach'&&nstOn||S.sub==='viec'&&!!(a.closest&&a.closest('[data-addform]')&&a.value)},
   // Hộp Ghi đơn: gợi ý giá theo bậc; hỏi lại khi bán dưới giá sàn
   underFloor(c,items){return items.map(i=>({i,f:floor(c,i.code)})).filter(x=>x.f&&x.i.price<x.f)},
   merge(j){const d=D(),up=(L,r)=>{const i=L.findIndex(x=>x.id===r.id);if(i>=0)L[i]=r;else L.push(r)};
